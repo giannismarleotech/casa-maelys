@@ -29,6 +29,6 @@ document.addEventListener('click',e=>{
  const url=new URL(a.href);if(url.origin!==location.origin||!routes.includes(url.pathname.slice(1)))return
  e.preventDefault();if(url.href===location.href){window.scrollTo({top:0,behavior:'smooth'});return}go(url)
 })
-document.addEventListener('submit',e=>{const f=e.target as HTMLFormElement;if(!f.matches('.bar'))return
+document.addEventListener('submit',e=>{const f=e.target as HTMLFormElement;if(e.defaultPrevented||!f.matches('.bar'))return
  e.preventDefault();const url=new URL(f.action);new FormData(f).forEach((v,k)=>url.searchParams.set(k,String(v)));go(url)})
 history.scrollRestoration='manual';addEventListener('popstate',()=>go(new URL(location.href),true))
