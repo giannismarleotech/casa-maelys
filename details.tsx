@@ -19,7 +19,7 @@ const places=[
  ['Villamartín Plaza','Te voet','Wandel vanaf het appartement naar het plein. Ideaal voor een aperitief of een avond waarop niemand wil koken.',42,Utensils],
  ['Playa La Zenia','Strand','Neem je parasol mee naar het zandstrand. In de vroege ochtend is het licht op het water op zijn mooist.',46,Shell],
  ['Cabo Roig','Wandeling','Volg het kustpad langs de rotsen en kijk uit over kleine baaien. Neem water en stevige schoenen mee.',48,Footprints],
- ['Golf Villamartín','Golf','Plan je eerste afslag in de ochtend. Vraag de club vooraf naar starttijden en materiaalverhuur.',38,Flag],
+ ['Golf Villamartín','Golf','Plan je eerste afslag in de ochtend. Vraag de club vooraf naar starttijden en materiaalverhuur.',43,Flag],
  ['Zenia Boulevard','Winkelen','Combineer een middag winkels kijken met een lunch op het terras van het openluchtwinkelcentrum.',37,ShoppingBag]
 ] as const
 export function Places(){
