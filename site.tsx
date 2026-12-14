@@ -3,11 +3,10 @@ import {Photo,labels,useFrames,large} from './photo'
 import {Features,Prices,Places} from './details'
 import {useState,useEffect,useRef} from 'react'
 import {CalendarDays,UsersRound,MapPin,Menu,X,Sun,Phone,Mail,Images,Pause,Play} from 'lucide-react'
+import Contact,{Channels,Chat} from './contact'
 import Stay from './stay'
 import Calendar from './calendar'
 const pages:Record<string,string>={'':'Home',appartement:'Het appartement',fotos:"Foto’s",omgeving:'Omgeving',prijzen:'Prijzen',contact:'Contact',beschikbaarheid:'Beschikbaarheid',beheer:'Beheer',privacy:'Privacybeleid'}
-const fb='https://www.facebook.com/profile.php?id=61591450533141'
-const map=(x:string)=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(x+' Orihuela Costa Spanje')
 const groups:Record<string,number[]>={"Binnen":[63,50,51,7,40,6,49,67,3,4,8,9,10,11,13,19,20,24,30,44,52,58,59],"Buiten":[14,26,61,36,43],"Omgeving":[46,39,42,37,48]}
 const slides=[61,63,50,14,39]
 const all=Object.values(groups).flat()
@@ -24,7 +23,7 @@ function Gallery(){
  const [g,G]=useState('Alles')
  return <><div className="filters">{['Alles',...Object.keys(groups)].map(x=><button key={x} aria-pressed={x===g} className={x===g?'active':''} onClick={()=>G(x)}>{x}</button>)}</div><Collection key={g} list={groups[g]||all}/></>
 }
-const contact=<div className="links"><a href="tel:+32468599697"><Phone/> +32 468 59 96 97</a><a href="mailto:Casamaelysdelsol@gmail.com"><Mail/> Casamaelysdelsol@gmail.com</a><a href={fb}><span className="fb" aria-hidden="true">f</span>Facebook · Casa Maelys</a><a href={map('Valentino Golf Villamartín')}><MapPin/> Valentino Golf · Villamartín, Orihuela Costa</a></div>
+const contact=<Channels/>
 const rules=<><h2>Goed om te weten</h2><p>Maximaal 4 personen. Binnen roken, feesten en huisdieren zijn niet toegestaan.</p><p>Inchecken vanaf 14 uur, uitchecken vóór 10 uur. Andere uren zijn mogelijk in overleg, afhankelijk van de beschikbaarheid.</p></>
 
 function Horizon(){
@@ -60,14 +59,14 @@ export default function Site({p}:{p:string}){
  return ()=>{io.disconnect();removeEventListener('keydown',close)}
  },[p])
 
- return <><header id="top" className={!p?"over":""}><a href="/"><img src="/beelden/casa.webp" alt="Casa Maëlys del Sol"/></a><nav onClick={()=>U(false)} className={menu?'open':''}>{Object.keys(pages).slice(0,6).map(k=><a key={k} aria-current={k===p?"page":undefined} className={k===p?'active':''} href={'/'+k}>{pages[k]}</a>)}</nav>{book}<button className="menu" onClick={()=>U(!menu)} aria-label="Menu" aria-expanded={menu}>{menu?<X/>:<Menu/>}</button></header>
+ return <><header id="top" className={!p?"over":""}><a href="/"><img src="/beelden/casa.webp" alt="Casa Maëlys del Sol"/></a><nav onClick={()=>U(false)} className={menu?'open':''}>{Object.keys(pages).slice(0,6).map(k=><a key={k} aria-current={k===p?"page":undefined} className={k===p?'active':''} href={'/'+k}>{pages[k]}</a>)}</nav><div className="headActions"><Chat compact/>{book}</div><button className="menu" onClick={()=>U(!menu)} aria-label="Menu" aria-expanded={menu}>{menu?<X/>:<Menu/>}</button></header>
 
 {!p&&<><div className="cover"><div className="type"><small><MapPin size={16}/> Villamartín &nbsp;·&nbsp; Orihuela Costa</small>
 <h1>Casa Maëlys<br/><em>del Sol</em></h1>
 <p>Vakantieappartement voor vier aan de Costa Blanca</p>
 <div className="actions"><a className="under" href="/fotos"><Images size={18}/> Bekijk alle foto’s</a></div>
 </div><Album/></div><Stay/></>}
-<main className={p||'home'}>{p&&<div className="heading"><small>Casa Maëlys del Sol &nbsp; / &nbsp; Villamartín</small><h1>{pages[p]}</h1><Horizon/></div>}
+<main className={p||'home'}>{p&&p!=='contact'&&<div className="heading"><small>Casa Maëlys del Sol &nbsp; / &nbsp; Villamartín</small><h1>{pages[p]}</h1><Horizon/></div>}
 {!p&&<><Features/><section className="split"><div className="pair"><Photo id={50}/><Photo id={26} layout="24vw"/></div><div><small>01 &nbsp; / &nbsp; De casa</small><h2>De eerste koffie <em>buiten.</em></h2><p>Schuif de deur open en dek de tafel op het terras. Vanaf hier wandel je naar het zwembad of naar Villamartín Plaza. Liever thuisblijven? Achter in de tuin staan de ligstoelen klaar.</p><a className="under" href="/appartement">Ontdek het appartement</a></div></section>
 <section className="photoBand"><Photo id={48} layout="90vw"/><div><small>02 &nbsp; / &nbsp; De omgeving</small><h2>Langs de <em>kustlijn</em></h2><a href="/omgeving" className="under">Onze tips in de buurt</a></div></section>
  </>}
@@ -80,8 +79,8 @@ export default function Site({p}:{p:string}){
 {p==='fotos'&&<Gallery/>}
 {p==='omgeving'&&<Places/>}
 {p==='prijzen'&&<><Prices/>{rules}</>}
-{p==='contact'&&<section className="split"><div><h2>Een vraag over je verblijf?</h2><p>Bel of schrijf ons gerust. Vermeld je reisdata en met hoeveel personen je komt.</p>{contact}</div><Photo id={43} early/></section>}
+{p==='contact'&&<Contact/>}
 {p==='privacy'&&<section><h2>Je verblijfsaanvraag</h2><p>De verhuurder van Casa Maëlys del Sol gebruikt je naam, e-mailadres, reisdata, aantal gasten en eventuele opmerkingen om je vraag te beantwoorden en je verblijf te regelen. Dit gebeurt op jouw verzoek ter voorbereiding en uitvoering van de huurovereenkomst. Zonder contactgegevens kunnen we je aanvraag niet opvolgen.</p><p>Alleen de beheerders zien de aanvragen. De kalender toont uitsluitend bezette periodes. De technische verwerking verloopt via Cloudflare. We bewaren aanvragen zolang nodig voor opvolging en afhandeling van je verblijf, en langer wanneer een wettelijke bewaarplicht geldt.</p><h2>Externe diensten</h2><p>Deze website plaatst zelf geen advertentiecookies. De hosting kan noodzakelijke cookies gebruiken voor toegang en beveiliging. Facebook en Google Maps hanteren hun eigen privacybeleid zodra je hun links opent.</p><h2>Je rechten</h2><p>Neem contact op voor inzage, correctie, verwijdering, beperking, overdracht of bezwaar. Je kan ook een klacht indienen bij je lokale toezichthouder of de Spaanse gegevensbeschermingsautoriteit <a href="https://www.aepd.es/">AEPD</a>.</p>{contact}</section>}
-{['beheer','beschikbaarheid'].includes(p)?<>{!p.includes("beheer")&&<p>Kies je reisdata en stuur ons een vrijblijvende aanvraag. We bevestigen de beschikbaarheid en de prijs per e-mail.</p>}<Calendar admin={p==="beheer"}/></>:<section className="next"><Horizon/><h2>Tot in <em>Villamartín</em></h2>{book}</section>}</main>
+{['beheer','beschikbaarheid'].includes(p)?<>{!p.includes("beheer")&&<p>Kies je reisdata en stuur ons een vrijblijvende aanvraag. We bevestigen de beschikbaarheid en de prijs per e-mail.</p>}<Calendar admin={p==="beheer"}/></>:p==='contact'?null:<section className="next"><Horizon/><h2>Tot in <em>Villamartín</em></h2>{book}</section>}</main>
 <footer><div><h2>Casa Maëlys <em>del Sol</em></h2>{contact}</div><div className="links"><a href="/prijzen">Prijzen & huisregels</a><a href="/privacy">Privacybeleid</a><a href="/beheer">Beheer</a><a href="/?intro=1" data-replay="">Intro opnieuw bekijken</a><a className="maker" href="https://marleo.tech"><Sun/><img src="/marleo.svg" alt=""/><span>marleo<span className="gt">.tech</span></span></a></div></footer></>
 }
