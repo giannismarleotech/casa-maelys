@@ -163,9 +163,9 @@ assert.equal(wait.length,1)
 await Promise.all(wait)
 assert(sent.some(x=>x.textContent.includes('01/02/2035')&&x.to[0].email===a.email))
 console.log('Direct delivery, cancellation and reply tests passed')
-import {schedule,scheduleTable} from './scheduler.js'
+import {schedule,scheduleTable,heartbeatTable} from './scheduler.js'
 import {onRequest as runSchedule} from './functions/mail-run.js'
-db.exec(scheduleTable)
+db.exec(scheduleTable);db.exec(heartbeatTable)
 let replay
 globalThis.fetch=async (url,options)=>{
  if(!url.endsWith('/mail-run'))throw Error()
