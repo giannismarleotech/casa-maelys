@@ -193,3 +193,19 @@ for(let i=0;i<12;i++){
 }
 console.log('Mail layout, deposit and changeover tests passed')
 assert(renderMail(config,0,{...sample,id:'abcde123-4567-4321-8222-123456789123'}).subject.endsWith('CMS-ABCDE1234567'))
+globalThis.fetch=async (url,opt)=>{sent.push(JSON.parse(opt.body));return Response.json({messageId:'demo'})}
+const username='giannis@marleo.tech'
+db.exec('DELETE FROM casa_limits')
+sessionCookie=(await login({code:reset.password})).headers.get('set-cookie').split(';')[0]
+assert.equal((await login({username,code:'test'})).status,403)
+await login({username,action:'forgot'})
+await tick(env)
+assert.equal(sent.at(-1).to[0].email,username)
+const second={action:'reset',token:sent.at(-1).textContent.split('#reset=')[1].split('\n')[0],password:crypto.randomUUID()}
+assert.equal((await login(second)).status,200)
+assert.equal((await login(second)).status,410)
+assert.equal((await m()).status,200)
+assert.equal((await login({username,code:reset.password})).status,403)
+assert.equal((await login({code:second.password})).status,403)
+assert.equal((await login({username,code:second.password})).status,200)
+console.log('Separate accounts and recovery passed')

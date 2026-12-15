@@ -1,6 +1,6 @@
-import {recover,derive,recoverySchema} from './recovery.js'
+import {accountId,recover,derive,recoverySchema} from './recovery.js'
 export const sessions=[...recoverySchema,
- 'CREATE TABLE IF NOT EXISTS casa_sessions(hash TEXT PRIMARY KEY, expires INTEGER NOT NULL)',
+ 'CREATE TABLE IF NOT EXISTS casa_sessions(hash TEXT PRIMARY KEY, expires INTEGER NOT NULL,account INTEGER NOT NULL DEFAULT 1)',
  'CREATE TABLE IF NOT EXISTS casa_limits(hash TEXT PRIMARY KEY, attempts INTEGER, expires INTEGER)'
 ]
 async function sha(text){
@@ -30,17 +30,19 @@ export async function session(req,env,reply){
  await db.prepare('INSERT INTO casa_limits(hash,attempts,expires) VALUES(?,1,unixepoch()+900) ON CONFLICT(hash) DO UPDATE SET attempts=casa_limits.attempts+1').bind(ip).run()
  const r=await db.prepare('SELECT attempts FROM casa_limits WHERE hash=?').bind(ip).first()
  if(!r||r.attempts>8)return reply(false,429)
- const owner=await db.prepare("SELECT coalesce(salt,'') AS salt,coalesce(digest,'') AS digest FROM casa_access WHERE id=1").first()
- if(!owner)return reply(false,503)
+ const account=accountId(data.username)
+ if(account<1)return reply(false,403)
+ const owner=await db.prepare("SELECT coalesce(salt,'') AS salt,coalesce(digest,'') AS digest FROM casa_access WHERE id=?").bind(account).first()
+ if(!owner||(account!==1&&(!owner.digest||!owner.salt)))return reply(false,403)
  const digest=owner.salt?await derive(data.code,owner.salt,env.ADMIN_HASH):await sha(data.code)
  const expected=owner.digest||env.ADMIN_HASH
  let diff=digest.length^expected.length
  for(let i=0;i<64;i++)diff|=digest.charCodeAt(i)^expected.charCodeAt(i)
- if(diff||typeof data.username!=="string"||data.username.trim().toLowerCase()!=="casamaelysdelsol@gmail.com")return reply(false,403)
+ if(diff)return reply(false,403)
  await db.prepare('DELETE FROM casa_limits WHERE hash=?').bind(ip).run()
  await db.prepare('DELETE FROM casa_sessions WHERE expires<=unixepoch()').run()
  const id=crypto.randomUUID()+crypto.randomUUID()
- const created=await db.prepare("INSERT INTO casa_sessions(hash,expires) SELECT ?,unixepoch()+28800 FROM casa_access WHERE id=1 AND coalesce(digest,'')=?").bind(await sha(id+env.ADMIN_HASH),owner.digest).run()
+ const created=await db.prepare("INSERT INTO casa_sessions(hash,expires,account) SELECT ?,unixepoch()+28800,id FROM casa_access WHERE id=? AND coalesce(digest,'')=?").bind(await sha(id+env.ADMIN_HASH),account,owner.digest).run()
  if(!created.meta.changes)return reply(false,403)
  return result(id,28800)
 }

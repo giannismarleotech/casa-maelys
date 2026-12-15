@@ -1,8 +1,10 @@
 import {sender,home,htmlMail} from './letters.js'
+const accounts=[null,'casamaelysdelsol@gmail.com','giannis@marleo.tech']
+export const accountId=name=>typeof name==='string'?accounts.indexOf(name.trim().toLowerCase()):-1
 export const recoverySchema=[
  "CREATE TABLE IF NOT EXISTS casa_access(id INTEGER PRIMARY KEY, digest TEXT,salt TEXT,requested INTEGER DEFAULT 0, pending INTEGER DEFAULT 0, recovery TEXT, expires INTEGER DEFAULT 0)",
- "INSERT OR IGNORE INTO casa_access(id) VALUES(1)",
- "CREATE TRIGGER IF NOT EXISTS casa_revoke AFTER UPDATE OF digest ON casa_access BEGIN DELETE FROM casa_sessions; END"
+ "INSERT OR IGNORE INTO casa_access(id) VALUES(1),(2)",
+ "CREATE TRIGGER IF NOT EXISTS casa_revoke AFTER UPDATE OF digest ON casa_access BEGIN DELETE FROM casa_sessions WHERE account=NEW.id; END"
 ]
 const bytes=s=>new TextEncoder().encode(s)
 const hex=buf=>Array.from(new Uint8Array(buf),n=>n.toString(16).padStart(2,'0')).join('')
@@ -16,26 +18,27 @@ export async function recover(data,env,reply){
  if(data.action==='forgot'){
  const ready=await db.prepare("SELECT 1 FROM casa_letters WHERE connected=1 AND heartbeat>unixepoch()-900").first()
  if(!ready)return reply(false,503)
- if(typeof data.username==='string'&&data.username.trim().toLowerCase()==='casamaelysdelsol@gmail.com'){
- await db.prepare("UPDATE casa_access SET requested=unixepoch(),pending=1 WHERE id=1 AND requested<unixepoch()-600").run()
+ const account=accountId(data.username)
+ if(account>0){
+ await db.prepare("UPDATE casa_access SET requested=unixepoch(),pending=1 WHERE id=? AND requested<unixepoch()-600").bind(account).run()
  }
  return reply(true)
  }
  if(!env.ADMIN_HASH||typeof data.token!=='string'||!/^[a-f0-9-]{72}$/.test(data.token)||typeof data.password!=='string'||data.password.trim().length<14||data.password.length>256)return reply(false,400)
  const key=await hash(data.token)
- if(!await db.prepare('SELECT 1 FROM casa_access WHERE id=1 AND recovery=? AND expires>unixepoch()').bind(key).first())return reply(false,410)
+ if(!await db.prepare('SELECT 1 FROM casa_access WHERE id IN (1,2) AND recovery=? AND expires>unixepoch()').bind(key).first())return reply(false,410)
  const salt=crypto.randomUUID(),digest=await derive(data.password.trim(),salt,env.ADMIN_HASH)
- const r=await db.prepare("UPDATE casa_access SET digest=?,salt=?,recovery=NULL,expires=0,pending=0,requested=0 WHERE id=1 AND recovery=? AND expires>unixepoch()").bind(digest,salt,key).run()
+ const r=await db.prepare("UPDATE casa_access SET digest=?,salt=?,recovery=NULL,expires=0,pending=0,requested=0 WHERE id IN (1,2) AND recovery=? AND expires>unixepoch()").bind(digest,salt,key).run()
  return reply(true,r.meta.changes?200:410)
 }
 export async function sendReset(env){
  const db=env.DB
- const job=await db.prepare("UPDATE casa_access SET pending=2 WHERE id=1 AND pending=1 AND requested>unixepoch()-900 RETURNING requested").first()
+ const job=await db.prepare("UPDATE casa_access SET pending=2 WHERE id=(SELECT id FROM casa_access WHERE id IN (1,2) AND pending=1 AND requested>unixepoch()-900 ORDER BY requested LIMIT 1) RETURNING id,requested").first()
  if(!job)return
  const token=crypto.randomUUID()+crypto.randomUUID()
- const r=await db.prepare("UPDATE casa_access SET recovery=?,expires=unixepoch()+1800,pending=0 WHERE pending=2 AND requested=?").bind(await hash(token),job.requested).run()
+ const r=await db.prepare("UPDATE casa_access SET recovery=?,expires=unixepoch()+1800,pending=0 WHERE id=? AND pending=2 AND requested=?").bind(await hash(token),job.id,job.requested).run()
  if(!r.meta.changes)return
  const letter={subject:'Nieuw wachtwoord voor Casa Maëlys del Sol',textContent:'Je kunt het dashboardwachtwoord eenmalig wijzigen via onderstaande link. De link vervalt na 30 minuten.\n\n'+home+'/beheer#reset='+token+'\n\nHeb je dit niet aangevraagd? Negeer deze mail en deel de link met niemand.'}
- const res=await fetch('https://api.brevo.com/v3/smtp/email',{method:'POST',headers:{'api-key':env.BREVO_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({sender:{name:'Casa Maëlys del Sol',email:sender},to:[{email:'casamaelysdelsol@gmail.com'}],...letter,htmlContent:htmlMail({kind:12,subject:letter.subject,body:letter.textContent})}),signal:AbortSignal.timeout(10000)})
+ const res=await fetch('https://api.brevo.com/v3/smtp/email',{method:'POST',headers:{'api-key':env.BREVO_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({sender:{name:'Casa Maëlys del Sol',email:sender},to:[{email:accounts[job.id]}],...letter,htmlContent:htmlMail({kind:12,subject:letter.subject,body:letter.textContent})}),signal:AbortSignal.timeout(10000)})
  if(!res.ok)await db.prepare("UPDATE casa_access SET recovery=NULL,expires=0,requested=0 WHERE recovery=?").bind(await hash(token)).run()
 }
