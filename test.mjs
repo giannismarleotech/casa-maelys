@@ -14,7 +14,7 @@ assert.equal((await login({username:'invalid@example.org',code:'test'})).status,
 assert.equal((await login({code:'bad'})).status,403)
 sessionCookie=(await login({code:'test'})).headers.get('set-cookie').split(';')[0]
 const call=async(body,adm=false,path='')=>onRequest({env,request:new Request('https://localhost/api'+path,{method:body?'POST':'GET',headers:{cookie:adm?sessionCookie:'','content-type':'application/json'},body:JSON.stringify(body)})})
-const a={action:'request',name:'Test',email:'qa@example.com',msg:'',n:'2',start:'2028-01-15',end:'2028-01-26'}
+const a={action:'request',phone:'+32 470 12 34 56',name:'Test',email:'qa@example.com',msg:'',n:'2',start:'2028-01-15',end:'2028-01-26'}
 const get=async()=>await (await call(undefined,true,'?beheer')).json()
 const pub=async()=>await (await call()).json()
 const post=async(body,adm=true,status=200)=>assert.equal((await call(body,adm)).status,status)
@@ -22,9 +22,11 @@ const update=(r,status)=>({...a,id:r.id,action:'update',status,previous:r.info,b
 assert.equal((await call(undefined,false,'?beheer')).status,403)
 await post({...a,n:'6'},false,400)
 await post({...a,end:'2028-01-24'},false,400)
+for(const phone of [undefined,'','    ','123','ongeldig','000000000','+32 45test456'])await post({...a,phone},false,400)
 await post(a,false)
 assert.deepEqual(await pub(),[])
 let [r]=await get()
+assert.equal(JSON.parse(r.info).phone,a.phone)
 await post(update(r,'Optie'),false,403)
 await post(update(r,'Optie'))
 assert.deepEqual(await pub(),[{start:a.start,end:a.end}])
@@ -165,7 +167,7 @@ assert.equal(liveCall.status,200)
 assert.equal(wait.length,1)
 await Promise.all(wait)
 assert(sent.some(x=>x.textContent.includes('01/02/2035')&&x.to[0].email===a.email))
-assert(sent.some(x=>x.to[0].email==='casamaelysdelsol@gmail.com'&&x.subject.includes('Nieuwe aanvraag')))
+assert(sent.some(x=>x.to[0].email==='casamaelysdelsol@gmail.com'&&x.subject.includes('Nieuwe aanvraag')&&x.textContent.includes(a.phone)))
 assert(sent.some(x=>x.to[0].email===a.email&&x.replyTo?.email==='casamaelysdelsol@gmail.com'&&x.sender.email==='info@casamaelysdelsol.be'))
 console.log('Direct delivery, cancellation and reply tests passed')
 import {schedule,scheduleTable,heartbeatTable} from './scheduler.js'

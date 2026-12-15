@@ -1,3 +1,4 @@
+import {validPhone} from '../phone.js'
 import {dispatch} from '../dispatch.js'
 import {minimum,duration,estimate,standardRates} from '../pricing.js'
 import {session,active} from '../sessions.js'
@@ -76,7 +77,8 @@ const clean=(s,max)=>typeof s==='string'?s.trim().slice(0,max):''
 const block=!guest&&(status==='Blok'||(data.block===true&&status==='Geannuleerd'))
 const name=block?'Privé geblokkeerd':clean(data.name,100),email=block?'':clean(data.email,200),n=block?'':data.n
 if(!block&&(!name||!['1','2','3','4'].includes(n)||(guest&&!email)||(email&&!/^[^\s@?&#]+@[^\s@?&#]+\.[^\s@?&#]+$/.test(email))))return reply(false,400)
-const info={name,email,n,msg:clean(data.msg,800),revision:crypto.randomUUID()}
+if(guest&&!validPhone(data.phone))return reply(false,400)
+const info={name,email,n,phone:clean(data.phone,40),msg:clean(data.msg,800),revision:crypto.randomUUID()}
 let cost=null
 if(!block){
  const exists=await db().prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='casa_site'").first()

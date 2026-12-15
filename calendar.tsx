@@ -1,3 +1,4 @@
+import {validPhone} from './phone.js'
 import TripCost from './tripcost'
 import {minimum} from './pricing.js'
 import Arrival from './arrival'
@@ -48,6 +49,7 @@ export default function Calendar({admin}:{admin:boolean}){
 <p role="status">{conflict?'Deze periode is bezet. Kies nieuwe data.':end?length+(length===1?' nacht':' nachten')+(admin?'':' · '+count+(count==='1'?' gast':' gasten')):start?'Kies nog je vertrekdag.':'Kies eerst je aankomstdag.'}</p>
 {!admin&&<>{end&&<TripCost start={start} end={end} blocked={conflict}/>}<label>Volledige naam<input name="name" autoComplete="name" placeholder="Voor- en achternaam" required maxLength={100}/></label>
 <label>E-mailadres<input type="email" name="email" autoComplete="email" placeholder="naam@voorbeeld.be" required maxLength={200}/></label>
+<label>Telefoonnummer (verplicht)<input type="tel" inputMode="tel" name="phone" autoComplete="tel" placeholder="+32 470 12 34 56" required maxLength={40} onInput={e=>{const el=e.currentTarget;el.setCustomValidity(!el.value||validPhone(el.value)?'':'Vul een geldig telefoonnummer in, bijvoorbeeld +32 470 12 34 56.')}}/></label>
 <label>Vraag of opmerking (optioneel)<textarea rows={2} name="msg" maxLength={800}/></label>
 <p className="fine"><a href="/prijzen" target="_blank" rel="noopener">Weekprijzen {cfg.year}</a> · Andere jaren op aanvraag. Na bevestiging betaal je een terugbetaalbare waarborg van €{cfg.bond} tot en met 28 nachten of €{cfg.longBond} vanaf 29 nachten. De volledige huurprijs blijft verschuldigd. De eindschoonmaak (€{cfg.clean}) betaal je apart ter plaatse aan de sleutelbeheerder (keyholder). <a href="/privacy" target="_blank" rel="noopener">Privacy</a></p></>}
 <button className="cta" disabled={busy||!start||!end||length<minimum||!!conflict}>{busy?'Even geduld…':admin?'Blokkeer periode':'Verstuur aanvraag'}</button>
