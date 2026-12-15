@@ -38,7 +38,7 @@ export async function tick(env,now=new Date(),instant=false){
  if(!claim.meta.changes)continue
  const k=job.kind,test=!job.booking
  let recipient=null,subject=null,body=null
- const done=(status,reason='')=>db.prepare('UPDATE casa_outbox SET state=?,updated=unixepoch(),reason=?,recipient=?,subject=?,body=? WHERE id=?').bind(status,reason,recipient,subject,body,job.id).run()
+ const done=(status,reason='')=>db.prepare('UPDATE casa_outbox SET state=?,updated=unixepoch(),reason=?,recipient=?,subject=?,body=? WHERE id=?').bind(status,reason,recipient,subject,k===5&&body?'Aankomstmail met persoonlijke verblijfgegevens. Bekijk de inhoud bij de sjablonen.':body,job.id).run()
  const current=(await getConfig(db)).config
  const row=test?null:await db.prepare('SELECT * FROM bookings WHERE id=?').bind(job.booking).first()
  const b=test?sample:row&&unpack(row)
@@ -48,7 +48,7 @@ export async function tick(env,now=new Date(),instant=false){
  recipient=(test||k===8)?ownerInbox:b.email
  if(!test&&k===11&&recipient!==job.recipient){await done('Overgeslagen','Ontvanger gewijzigd.');continue}
  if(k===2&&!test&&!job.manual&&await db.prepare("SELECT 1 FROM casa_outbox WHERE booking=? AND kind=2 AND manual=0 AND rowid>(SELECT rowid FROM casa_outbox WHERE id=?)").bind(job.booking,job.id).first()){await done('Overgeslagen','Er is een nieuwere bevestiging.');continue}
- const m=k===11&&!test?{subject:job.subject,body:job.body,missing:[]}:renderMail(current,k,b,today)
+ const m=k===11&&!test?{subject:job.subject,body:job.body,missing:[]}:renderMail(test&&k===5?{...current,details:{...current.details,wifi:'Voorbeeldnetwerk',sleutels:'Voorbeeld voor de sleuteloverdracht'}}:current,k,b,today)
  if(!recipient||!/^\S+@\S+\.\S+$/.test(recipient)){await done('Onvolledig','E-mailadres ontbreekt.');continue}
  if(!test&&m.missing.length){await done('Onvolledig','Vul in: '+m.missing.join(', '));continue}
  if(k===0&&!job.manual){

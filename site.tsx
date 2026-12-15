@@ -36,7 +36,7 @@ const groups=[
  ['Badkamer en huishouden',['Twee badkamers, waarvan één met inloopdouche','Haardroger','Wasmachine, strijkplank en strijkijzer','Stofzuiger en marktkarretje']],
  ['Voor de kleintjes',['Babybed','Babystoel','Babybad']],
  ['Terrassen en berging',['Drie terrassen met loungehoek, eettafel en ligstoelen','Ruime privéberging voor koffers en strandspullen','Ondergrondse privéparkeerplaats 75']],
- ['Op het domein',['Drie zwembaden','Padelplein en petanquebanen','Speeltuin en wandelpaden door de tuinen']]
+ ['Op het domein',['Drie zwembaden','Padelplein en petanquebanen','Padelrackets en petanqueballen in de berging','Gezelschapsspelletjes in de tv-kast','Speeltuin en wandelpaden door de tuinen']]
 ] as const
 return <section className="inventory" id="uitrusting"><small>Uitrusting en voorzieningen</small><h2>Wat is er aanwezig?</h2><dl>{groups.map(([title,text])=><div key={title}><dt>{title}</dt><dd><ul>{text.map(item=><li key={item}>{item}</li>)}</ul></dd></div>)}</dl></section>}
 const rules=<><h2>Goed om te weten</h2><p>Maximaal 4 personen. Binnen roken en feesten zijn niet toegestaan. Alleen kleine huisdieren zijn welkom na voorafgaand overleg en akkoord van de eigenaar. <a className="under" href="/contact">Bespreek je huisdier met ons</a></p></>

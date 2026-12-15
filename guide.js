@@ -32,3 +32,11 @@ export const welcome=[
  'Gastenboek\n'+book,
  'Hulp nodig?\nBel bij spoed 112, ook voor een ambulance. De nationale politie is bereikbaar op 091.'
 ].join('\n\n')
+export const devices=[
+ ['Airco','De bediening hangt bij de klok in de woonkamer. Druk op de blauwe knop om de airco aan of uit te zetten. Stel de temperatuur in met + en −. Met de ventilatorknop kies je de snelheid of de automatische stand. Sluit ramen en deuren om extra verbruik te vermijden.'],
+ ['Televisie','Zet de tv aan, open de app TV VLAANDEREN en laat de app opstarten. Kies LIVE TV en selecteer een zender. Je vindt er Belgische en veel Nederlandse zenders.'],
+ ['Microgolfoven','Draai aan het wieltje om de tijd in te stellen. De microgolfoven start automatisch.'],
+ ['Oven','Druk op beide draaiknoppen zodat ze naar voren komen. Kies links de ovenfunctie en rechts de temperatuur. Zet na gebruik beide knoppen terug op het streepje bovenaan en druk ze weer in.'],
+ ['Wasmachine','De wasmachine werkt zoals een gewone wasmachine.'],
+ ['Berging en spelletjes','De producten en materialen in de kast in de berging mogen jullie gebruiken. Daar liggen ook petanqueballen en padelrackets. Leg alles na gebruik netjes terug. In de tv-kast vinden jullie gezelschapsspelletjes.']
+]
