@@ -36,7 +36,7 @@ export async function session(req,env,reply){
  const expected=owner.digest||env.ADMIN_HASH
  let diff=digest.length^expected.length
  for(let i=0;i<64;i++)diff|=digest.charCodeAt(i)^expected.charCodeAt(i)
- if(diff||typeof data.username!=="string"||data.username.trim().toLowerCase()!=="info@casamaelysdelsol.be")return reply(false,403)
+ if(diff||typeof data.username!=="string"||data.username.trim().toLowerCase()!=="casamaelysdelsol@gmail.com")return reply(false,403)
  await db.prepare('DELETE FROM casa_limits WHERE hash=?').bind(ip).run()
  await db.prepare('DELETE FROM casa_sessions WHERE expires<=unixepoch()').run()
  const id=crypto.randomUUID()+crypto.randomUUID()

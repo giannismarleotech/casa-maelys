@@ -11,7 +11,7 @@ export const schema=[
  return "CREATE TRIGGER IF NOT EXISTS casa_notify_"+op+" AFTER "+op+" ON bookings WHEN json_extract((SELECT config FROM casa_letters WHERE id=1),'$.live')=1 BEGIN "+
  (fresh?add(0,"NEW.status='Nieuw'")+add(8,"NEW.status='Nieuw'"):'')+
  add(1,"NEW.status='Optie'"+(fresh?'':" AND OLD.status<>'Optie'"))+
- add(2,"NEW.status='Vast' AND json_extract(NEW.info,'$.paid')>0 AND json_extract(NEW.info,'$.paid')>=coalesce(json_extract(NEW.info,'$.deposit'),0)"+(fresh?'':" AND (OLD.status<>'Vast' OR coalesce(json_extract(OLD.info,'$.paid'),0)<>json_extract(NEW.info,'$.paid') OR coalesce(json_extract(OLD.info,'$.deposit'),0)<>coalesce(json_extract(NEW.info,'$.deposit'),0))"))+" END"
+ add(2,"NEW.status='Vast' AND json_extract(NEW.info,'$.bondState')='paid'"+(fresh?'':" AND (OLD.status<>'Vast' OR coalesce(json_extract(OLD.info,'$.bondState'),'open')<>'paid')"))+" END"
  })]
 export const extraTriggers=[9,10].map((k,i)=>{
  const state=i?'Geannuleerd':'Afgewezen'
@@ -33,7 +33,7 @@ export function eligible(k,b){
  if(k===11)return !!b.email
  if(k===1)return b.status==='Optie'
  if(b.status!=='Vast')return false
- if(k===2)return b.paid>0&&(!b.deposit||b.paid>=b.deposit)
+ if(k===2)return b.bondState==='paid'
  return k!==3||b.total>(b.paid||0)
 }
 export function valid(c){

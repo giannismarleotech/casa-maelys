@@ -12,5 +12,5 @@ export default function TripCost({start,end,blocked=false}:any){
  {q.total==null?<div>Voor deze reisperiode bevestigen we de prijs persoonlijk.</div>:<details><summary>Hoe is dit berekend?</summary>
  {q.lines.map(l=><div key={l.season}>{l.season} · {l.n} {l.n===1?'nacht':'nachten'} × ({euro(l.rate)} / 7)</div>)}
  <div>Per appartement. We ronden het totaal af op centen en bevestigen de prijs per mail.</div></details>}
- <div className="extras">Eindschoonmaak {euro(cfg.clean)} ter plaatse aan de keyholder · Waarborg {euro(cfg.bond)} apart</div></div>
+ <div className="extras"><b>Eerst te betalen na goedkeuring: {euro(cfg.bond)} waarborg.</b> Na controle krijg je die terug als alles in orde is. De volledige huur blijft verschuldigd.<br/>Alleen de eindschoonmaak van {euro(cfg.clean)} betaal je ter plaatse aan de keyholder.</div></div>
 }

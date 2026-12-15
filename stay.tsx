@@ -1,5 +1,5 @@
 import TripCost from './tripcost'
-import {minimum,departure} from './pricing.js'
+import {minimum,departure,halves} from './pricing.js'
 import {useEffect,useRef,useState} from 'react'
 import {CalendarDays,Minus,Plus,UsersRound,X} from 'lucide-react'
 const iso=(d:Date)=>d.toISOString().slice(0,10)
@@ -16,8 +16,9 @@ export function Dates({rows,start,end,month,M,S,E,clear}:any){
  return <div className="picker"><div className="line"><button type="button" aria-label="Vorige maand" disabled={day(1).slice(0,7)<=now.slice(0,7)} onClick={()=>move(-1)}>Vorige</button><strong>{first.toLocaleDateString('nl-BE',{month:'long',year:'numeric',timeZone:'UTC'})}</strong><button type="button" aria-label="Volgende maand" onClick={()=>move(1)}>Volgende</button></div>
  <div className="cal" key={day(1)}>{'Ma Di Wo Do Vr Za Zo'.split(' ').map(x=><small key={x}>{x}</small>)}{Array.from({length:31},(_,i)=>{
  const d=day(i+1),taken=clash(rows,d,day(i+2)),later=start&&!end&&d>start,out=later&&nights(start,d)>=minimum&&!clash(rows,start,d),shortStay=later&&nights(start,d)<minimum,unavailable=!later&&d>=now&&clash(rows,d,departure(d))
- return d.slice(0,7)===day(1).slice(0,7)&&<button type="button" key={d} aria-label={short(d)+(shortStay?' · te vroeg voor vertrek':unavailable&&!taken?' · te weinig vrije nachten':taken?(out?' · enkel vertrek':' · bezet'):'')} aria-pressed={d===start||d===end} style={{gridColumnStart:i?undefined:(first.getUTCDay()+6)%7+1}} className={d===start||d===end?'chosen':taken&&!out?'taken':d>start&&d<end?'range':''} disabled={d<now||unavailable||(taken&&!out)||(later&&!out)} onClick={()=>{clear();if(out)E(d);else{S(d);E('')}}}>{i+1}</button>})}</div>
- <div className="legend"><span>Op aanvraag</span><span>Bezet</span><span>Gekozen</span><span>Te kort of voorbij</span></div>
+ const half=halves(rows,d,start,end)
+ return d.slice(0,7)===day(1).slice(0,7)&&<button type="button" key={d} data-split={half.split} data-am={half.left} data-pm={half.right} title={short(d)+half.label} aria-label={short(d)+half.label+(shortStay?' · te vroeg voor vertrek':unavailable&&!taken?' · te weinig vrije nachten':taken?(out?' · enkel vertrek':' · bezet'):'')} aria-pressed={d===start||d===end} style={{gridColumnStart:i?undefined:(first.getUTCDay()+6)%7+1}} className={d===start||d===end?'chosen':taken&&!out?'taken':d>start&&d<end?'range':''} disabled={d<now||unavailable||(taken&&!out)||(later&&!out)} onClick={()=>{clear();if(out)E(d);else{S(d);E('')}}}><span>{i+1}</span></button>})}</div>
+ <div className="legend"><span>Op aanvraag</span><span>Bezet</span><span>Gekozen</span><span>Te kort of voorbij</span></div><div className="halfHint">Links de ochtend, rechts de namiddag. Uitchecken tot 10 uur, inchecken vanaf 14 uur.</div>
  <div className="hint" aria-live="polite">{end?short(start)+' – '+short(end):start?'Vroegste vertrek: '+short(departure(start)):'Kies eerst je aankomstdag.'}{start&&<button type="button" onClick={()=>{S('');E('');clear()}}>Wis data</button>}</div><TripCost start={start} end={end} blocked={start&&clash(rows,start,end||departure(start))}/></div>
 }
 export default function Stay(){

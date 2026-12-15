@@ -18,3 +18,13 @@ export function quote(start,end,cfg){
  const total=Math.round(lines.reduce((acc,l)=>acc+l.n*Math.round(l.rate*100),0)/7)/100
  return {count,total,lines,reference:lastYear!==cfg.year}
 }
+export function halves(rows,d,start='',end=''){
+ const occupied=rows.filter(r=>r.status!=='Nieuw')
+ const am=occupied.find(r=>r.start<d&&r.end>=d)
+ const pm=occupied.find(r=>r.start<=d&&r.end>d)
+ const selectedAM=end&&d>start&&d<=end,selectedPM=start&&d>=start&&(end?d<end:d===start)
+ const left=am?.status||(am?'busy':selectedAM?'selected':'free')
+ const right=pm?.status||(pm?'busy':selectedPM?'selected':'free')
+ const split=left!==right||!!(am&&pm&&am!==pm)
+ return {left,right,split,label:am&&pm&&am!==pm?' · wisseldag, beide helften bezet':am&&!pm?' · vertrek in de ochtend, aankomst mogelijk vanaf 14 uur':pm&&!am?' · vertrek mogelijk tot 10 uur, daarna bezet':''}
+}

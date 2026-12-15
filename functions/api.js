@@ -81,8 +81,8 @@ if(!guest){
  const amount=x=>x===''||x==null?null:typeof x==='number'&&Number.isFinite(x)&&x>=0&&x<=1000000?Math.round(x*100)/100:NaN
  const total=amount(data.total),paid=amount(data.paid)
  const deposit=amount(data.deposit)
- if(Number.isNaN(deposit)||(total!==null&&deposit>total)||Number.isNaN(total)||Number.isNaN(paid)||(total!==null&&paid>total))return reply(false,400)
- Object.assign(info,{block,phone:clean(data.phone,40),note:clean(data.note,1500),total,paid,deposit})
+ if(Number.isNaN(deposit)||Number.isNaN(total)||Number.isNaN(paid)||(total!==null&&paid>total))return reply(false,400)
+ Object.assign(info,{block,phone:clean(data.phone,40),note:clean(data.note,1500),total,paid,deposit,bondState:['paid','returned'].includes(data.bondState)?data.bondState:'open'})
 }
 const check=guest||['Vast','Optie','Blok'].includes(status)
 const key=editing?id:crypto.randomUUID()

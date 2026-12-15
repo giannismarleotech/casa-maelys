@@ -8,3 +8,6 @@ for(const file of ['app.js','globals.css']){
  html=html.replace('/'+file,'/'+path)
 }
 writeFileSync('public/index.html',html)
+import {htmlMail,initial,sample,renderMail} from './letters.js'
+const example=htmlMail(renderMail(initial,0,{...sample,name:'Lotte'})).replace('<head>','<head><meta name="robots" content="noindex">')
+writeFileSync('public/voorbeeld-mail.html',example)

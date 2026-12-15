@@ -13,3 +13,6 @@ for(const id of ids){
 }
 await sharp('public/logo.webp').resize({width:480}).webp({quality:93}).toFile('public/beelden/casa.webp')
 await writeFile('dimensions.json',JSON.stringify(dimensions))
+
+await sharp('public/logo.webp').flatten({background:'#ffffff'}).resize({width:312}).png({compressionLevel:9}).toFile('public/beelden/casa-mail-v2.png')
+await sharp('public/61.webp').rotate().resize(1200,300,{fit:'cover',position:'centre'}).jpeg({quality:86,mozjpeg:true}).toFile('public/beelden/terras-mail-v2.jpg')

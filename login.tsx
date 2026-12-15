@@ -25,7 +25,7 @@ export default function Login({enter,busy,notice}:any){
  <img src="/beelden/casa.webp" alt="Casa Maëlys del Sol"/><small><LockKeyhole size={15}/> Privé voor eigenaars</small>
  <h2>{login?'Welkom terug':reset?'Nieuw wachtwoord':'Wachtwoord vergeten?'}</h2>
  <p>{login?'Meld je aan om je boekingen, gasten en website te beheren.':reset?'Kies een uniek wachtwoord van minstens 14 tekens. Je wordt op alle apparaten afgemeld.':'Vul het e-mailadres van je dashboard in. We sturen een eenmalige link naar het vaste hersteladres. De link vervalt na 30 minuten.'}</p>
- {!reset&&<><label htmlFor="user">E-mailadres</label><div className="passbox"><input type="email" name="username" id="user" required autoComplete="username" placeholder="Je e-mailadres" maxLength={150}/></div></>}
+ {!reset&&<><label htmlFor="user">E-mailadres</label><div className="passbox"><input type="email" name="username" id="user" required autoComplete="username" placeholder="Je Gmail-adres" maxLength={150}/></div></>}
  {(login||reset)&&<><label htmlFor="access">{reset?'Nieuw wachtwoord':'Wachtwoord dashboard'}</label><div className="passbox"><input id="access" name="code" type={show?'text':'password'} placeholder="Je dashboardwachtwoord" autoComplete={reset?'new-password':'current-password'} required minLength={reset?14:1} maxLength={256}/><button type="button" aria-label={show?'Wachtwoord verbergen':'Wachtwoord tonen'} aria-pressed={show} onClick={()=>S(!show)}>{show?<EyeOff/>:<Eye/>}</button></div></>}
  {reset&&<><label htmlFor="again">Herhaal je wachtwoord</label><div className="passbox"><input id="again" name="repeat" type="password" autoComplete="new-password" required minLength={14} maxLength={256}/></div></>}
  {(note||login&&notice)&&<p role="status">{note||notice}</p>}

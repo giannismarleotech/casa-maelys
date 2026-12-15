@@ -1,3 +1,5 @@
+import {halves} from './pricing.js'
+import {read} from './content'
 import Answer from './answer'
 import {useEffect,useRef,useState} from 'react'
 import Mailbox from './mailbox'
@@ -18,9 +20,9 @@ function unpack(row:Row){
  const block=!!info.block||row.status==='Blok'||(!info.n&&info.name==='Handmatig geblokkeerd')
  return {...info,...row,block,status:block&&row.status==='Vast'?'Blok':row.status,before:row.status,previous:row.info}
 }
-function Editor({history,row,close,save,busy,error}:any){
+function Editor({bond,history,row,close,save,busy,error}:any){
  const ref=useRef<HTMLDialogElement>(null)
- const [v,V]=useState<Row>(row)
+ const [v,V]=useState<Row>({...row,deposit:row.deposit??bond})
  useEffect(()=>{ref.current?.showModal()},[])
  function field(label:string,k:string,type='text',extra:any={}){
  const props={value:v[k]??'',onChange:(e:any)=>V({...v,[k]:e.target.value}),...extra}
@@ -40,9 +42,9 @@ function Editor({history,row,close,save,busy,error}:any){
  <div className="dashPair">{field('Aankomst','start','date',{required:true})}{field('Vertrek','end','date',{required:true,min:v.start?shift(v.start,1):undefined})}</div>
  {!v.block&&<>{field('Naam gast','name','text',{required:true,maxLength:100})}<div className="dashPair">{field('E-mailadres','email','email',{maxLength:200})}{field('Telefoon','phone','tel',{maxLength:40})}</div>
  <label>Gasten<select value={v.n} onChange={e=>V({...v,n:e.target.value})}>{[1,2,3,4].map(n=><option key={n}>{n}</option>)}</select></label>
- <div className="dashPair">{field('Huur excl. schoonmaak en waarborg (€)','total','number',{step:0.01,min:0,max:1000000})}{field('Al ontvangen (€)','paid','number',{step:0.01,min:0,max:1000000})}</div>
- {field('Afgesproken voorschot (€)','deposit','number',{step:0.01,min:0,max:v.total||1000000})}
- <div className="dashHint">Bij actieve e-mails verstuurt In optie de betaalinstructies. Bevestigd verstuurt de bevestiging zodra je een betaling registreert die het voorschot dekt.</div>
+ <div className="dashPair">{field('Huur excl. schoonmaak en waarborg (€)','total','number',{step:0.01,min:0,max:1000000})}{field('Huur ontvangen (€)','paid','number',{step:0.01,min:0,max:1000000})}</div>
+ <div className="dashPair">{field('Terugbetaalbare waarborg (€)','deposit','number',{step:0.01,min:0,max:1000000,required:true})}<label>Waarborg<select value={v.bondState||'open'} onChange={e=>V({...v,bondState:e.target.value})}><option value="open">Nog te ontvangen</option><option value="paid">Ontvangen</option><option value="returned">Terugbetaald</option></select></label></div>
+ <div className="dashHint">Vul alleen de ontvangen huur in bij Huur ontvangen. Kies In optie voor de betaalinstructies. Kies Waarborg ontvangen en Bevestigd om de bevestigingsmail te starten bij actieve mails.</div>
  {v.id&&<button type="button" className="under" onClick={()=>history(row.id)}>E-mailgeschiedenis bekijken</button>}
  <div className="dashHint">{debt!==null&&(debt<0?'Ontvangen bedrag is hoger dan het totaal. ':'Nog te betalen: '+money(debt)+' ')}Handmatige registratie. Er wordt geen betaling uitgevoerd.</div></>}
  {field('Interne notitie','note','area',{maxLength:1500,rows:2})}
@@ -55,8 +57,10 @@ function Editor({history,row,close,save,busy,error}:any){
 export default function Dashboard(){
  const resetting=useRef(location.hash.startsWith('#reset='))
  const [mailId,MI]=useState('')
+ const [bond,setBond]=useState(300)
  const [view,V]=useState('Overzicht')
  const [token,T]=useState(''),[rows,R]=useState<Row[]>([]),[ready,A]=useState(false),[busy,B]=useState(false),[notice,N]=useState(''),[error,F]=useState(''),[edit,E]=useState<Row|null>(null),[filter,G]=useState('Actief'),[query,Q]=useState(''),[date,D]=useState(''),[month,M]=useState(today().slice(0,7)),[sync,Y]=useState('')
+ useEffect(()=>{if(ready)read().then(r=>setBond(r.settings.bond)).catch(()=>{})},[ready])
  const seq=useRef(0)
  function logout(){seq.current++;V('Overzicht');MI('');T('');A(false);R([]);E(null);B(false);F('');N('');Q('');D('');G('Actief')}
  async function authenticate(data:any){
@@ -135,10 +139,11 @@ export default function Dashboard(){
  <div className="monthGrid">{'Ma Di Wo Do Vr Za Zo'.split(' ').map(s=><span key={s}>{s}</span>)}{Array.from({length:31},(_,i)=>{
  const d=shift(month+'-01',i);if(!d.startsWith(month))return null
  const entries=rows.filter(r=>!closed(r)&&on(r,d)),state=entries.find(held)?.status||entries[0]?.status||''
- return <button key={d} data-state={state} aria-label={short(d)+' '+(titles[state]||'Vrij')} aria-pressed={date===d} aria-current={d===now?'date':undefined} style={{gridColumnStart:i?undefined:(first.getUTCDay()+6)%7+1}} onClick={()=>{D(date===d?'':d);Q('');G('Actief');if(date!==d&&innerWidth<800)document.querySelector('.inbox')?.scrollIntoView({block:'start'})}}>{i+1}</button>
+ const half=halves(rows.filter(held),d)
+ return <button key={d} data-state={state} data-am={half.left} data-pm={half.right} data-split={half.split} title={short(d)+half.label} aria-label={short(d)+half.label+' '+(titles[state]||'Vrij')} aria-pressed={date===d} aria-current={d===now?'date':undefined} style={{gridColumnStart:i?undefined:(first.getUTCDay()+6)%7+1}} onClick={()=>{D(date===d?'':d);Q('');G('Actief');if(date!==d&&innerWidth<800)document.querySelector('.inbox')?.scrollIntoView({block:'start'})}}><span>{i+1}</span></button>
  })}</div>
  <div className="dashKey">{types.map(([k,label])=><span key={k} data-state={k}>{label}</span>)}</div>
- <p>Kies een dag om de verblijven te zien. Alleen aanvragen in het geel laten de nachten vrij.</p>
+ <p>Links staat de ochtend, rechts de namiddag. Klik op een wisseldag om beide verblijven te zien. Alleen aanvragen in het geel laten de nachten vrij.</p>
  <button className="under" onClick={()=>{M(now.slice(0,7));choose('Actief')}}>Naar deze maand</button>
  </div>{arrival&&<button className="arrival" onClick={()=>open(arrival)}><CalendarDays/>Volgende aankomst<br/>{short(arrival.start)} · {arrival.name}</button>}</div>
  <div className="inbox"><div className="dashLine"><h2>{view==='Betalingen'?'Bevestigde verblijven':date?short(date):filter==='Actief'?'Alle verblijven':filter==='Archief'?'Archief':titles[filter]}</h2>{!list&&<div className="util"><button onClick={()=>choose('Actief')}>Alle actieve</button><button onClick={()=>choose('Archief')}>Archief</button></div>}</div>
@@ -148,9 +153,9 @@ export default function Dashboard(){
  {(view==='Betalingen'?paymentRows:filtered).map(r=><button className="booking" key={r.id} onClick={()=>open(r)}>
  <span className="badge" data-state={r.status}>{titles[r.status]}</span><b>{r.name}</b>
  <span>{short(r.start)} – {short(r.end)}</span><span>{nights(r.start,r.end)} {nights(r.start,r.end)===1?'nacht':'nachten'}{!r.block&&' · '+r.n+(r.n==='1'?' gast':' gasten')}</span>
- {r.total!=null&&<span>Verblijf {money(r.total)} · Ontvangen {money(r.paid||0)} · Openstaand: {money(r.total-(r.paid||0))}</span>}
+ {!r.block&&r.deposit!=null&&<span>Waarborg {money(r.deposit)} · {r.bondState==='paid'?'ontvangen':r.bondState==='returned'?'terugbetaald':'open'}</span>}{r.total!=null&&<span>Huur {money(r.total)} · Ontvangen {money(r.paid||0)} · Openstaand: {money(r.total-(r.paid||0))}</span>}
  {r.msg&&<span className="excerpt">{r.msg}</span>}<u>Bekijken en wijzigen</u></button>)}</div></div>
  </>}
- {edit&&<Editor history={(id:string)=>{E(null);MI(id);V('E-mails')}} row={edit} close={()=>E(null)} busy={busy} save={save} error={error}/>}</div></div>
+ {edit&&<Editor bond={bond} history={(id:string)=>{E(null);MI(id);V('E-mails')}} row={edit} close={()=>E(null)} busy={busy} save={save} error={error}/>}</div></div>
 }
 

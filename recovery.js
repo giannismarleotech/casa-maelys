@@ -1,4 +1,4 @@
-import {sender,home} from './letters.js'
+import {sender,home,htmlMail} from './letters.js'
 export const recoverySchema=[
  "CREATE TABLE IF NOT EXISTS casa_access(id INTEGER PRIMARY KEY, digest TEXT,salt TEXT,requested INTEGER DEFAULT 0, pending INTEGER DEFAULT 0, recovery TEXT, expires INTEGER DEFAULT 0)",
  "INSERT OR IGNORE INTO casa_access(id) VALUES(1)",
@@ -16,7 +16,7 @@ export async function recover(data,env,reply){
  if(data.action==='forgot'){
  const ready=await db.prepare("SELECT 1 FROM casa_letters WHERE connected=1 AND heartbeat>unixepoch()-900").first()
  if(!ready)return reply(false,503)
- if(typeof data.username==='string'&&data.username.trim().toLowerCase()===sender){
+ if(typeof data.username==='string'&&data.username.trim().toLowerCase()==='casamaelysdelsol@gmail.com'){
  await db.prepare("UPDATE casa_access SET requested=unixepoch(),pending=1 WHERE id=1 AND requested<unixepoch()-600").run()
  }
  return reply(true)
@@ -35,6 +35,7 @@ export async function sendReset(env){
  const token=crypto.randomUUID()+crypto.randomUUID()
  const r=await db.prepare("UPDATE casa_access SET recovery=?,expires=unixepoch()+1800,pending=0 WHERE pending=2 AND requested=?").bind(await hash(token),job.requested).run()
  if(!r.meta.changes)return
- const res=await fetch('https://api.brevo.com/v3/smtp/email',{method:'POST',headers:{'api-key':env.BREVO_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({sender:{name:'Casa Maëlys del Sol',email:sender},to:[{email:'casamaelysdelsol@gmail.com'}],subject:'Nieuw wachtwoord voor Casa Maëlys del Sol',textContent:'Je kunt het dashboardwachtwoord eenmalig wijzigen via onderstaande link. De link vervalt na 30 minuten.\n\n'+home+'/beheer#reset='+token+'\n\nHeb je dit niet aangevraagd? Negeer deze mail en deel de link met niemand.'}),signal:AbortSignal.timeout(10000)})
+ const letter={subject:'Nieuw wachtwoord voor Casa Maëlys del Sol',textContent:'Je kunt het dashboardwachtwoord eenmalig wijzigen via onderstaande link. De link vervalt na 30 minuten.\n\n'+home+'/beheer#reset='+token+'\n\nHeb je dit niet aangevraagd? Negeer deze mail en deel de link met niemand.'}
+ const res=await fetch('https://api.brevo.com/v3/smtp/email',{method:'POST',headers:{'api-key':env.BREVO_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({sender:{name:'Casa Maëlys del Sol',email:sender},to:[{email:'casamaelysdelsol@gmail.com'}],...letter,htmlContent:htmlMail({kind:12,subject:letter.subject,body:letter.textContent})}),signal:AbortSignal.timeout(10000)})
  if(!res.ok)await db.prepare("UPDATE casa_access SET recovery=NULL,expires=0,requested=0 WHERE recovery=?").bind(await hash(token)).run()
 }

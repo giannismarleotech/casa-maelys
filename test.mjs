@@ -7,8 +7,9 @@ const db=new DatabaseSync(':memory:');db.exec(readFileSync('schema.sql','utf8'))
 const env={ADMIN_HASH:Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('test'))).toString('hex'),DB:{prepare:q=>({first:()=>db.prepare(q).get(),run:()=>db.prepare(q).run(),bind:(...args)=>({all:()=>({results:db.prepare(q).all(...args)}),run:()=>({meta:db.prepare(q).run(...args)}),first:()=>db.prepare(q).get(...args)}),all:()=>({results:db.prepare(q).all()})})}}
 import {sessions} from './sessions.js'
 for(const sql of sessions)db.exec(sql)
-const login=async data=>signIn({env,request:new Request('https://localhost/auth',{method:'POST',headers:{'content-type':'application/json',cookie:sessionCookie},body:JSON.stringify({username:"info@casamaelysdelsol.be",...data})})})
+const login=async data=>signIn({env,request:new Request('https://localhost/auth',{method:'POST',headers:{'content-type':'application/json',cookie:sessionCookie},body:JSON.stringify({username:"casamaelysdelsol@gmail.com",...data})})})
 let sessionCookie=''
+assert.equal((await login({username:'info@casamaelysdelsol.be',code:'test'})).status,403)
 assert.equal((await login({username:'invalid@example.org',code:'test'})).status,403)
 assert.equal((await login({code:'bad'})).status,403)
 sessionCookie=(await login({code:'test'})).headers.get('set-cookie').split(';')[0]
@@ -82,7 +83,7 @@ await tick(env)
 await tick(env)
 assert.equal(sent.length,2)
 const booking=()=>db.prepare("SELECT * FROM bookings WHERE start='2031-07-12'").get()
-const advance=(status,paid)=>post({...update(booking(),status),start:request.start,end:request.end,deposit:100,paid})
+const advance=(status,paid)=>post({...update(booking(),status),start:request.start,end:request.end,deposit:300,bondState:paid===100?'paid':'open',paid})
 await advance('Optie',0)
 await tick(env)
 assert.equal(sent.length,2)
@@ -175,3 +176,19 @@ globalThis.fetch=async (url,options)=>{
 await schedule(env)
 assert.equal((await runSchedule({request:replay,env})).status,403)
 console.log('Scheduled delivery test passed')
+import {halves} from './pricing.js'
+const left={start:'2037-01-01',end:'2037-01-12'},right={start:left.end,end:'2037-01-23'}
+assert.equal(halves([left],left.end).right,'free')
+assert.equal(halves([right],right.start).left,'free')
+assert(halves([left,right],left.end).split)
+assert.equal(halves([left],right.start,right.start,right.end).right,'selected')
+assert.equal(halves([right],left.end,left.start,left.end).left,'selected')
+const example=renderMail(config,2,sample)
+assert(example.body.includes('835,71')&&example.body.includes('300,00'))
+for(let i=0;i<12;i++){
+ const h=htmlMail(renderMail(config,i,sample))
+ assert(!h.includes('.webp'))
+ assert(h.indexOf('casa-mail-v2.png')>0)
+ assert(!h.includes('terras-mail')||h.indexOf('terras-mail')>h.indexOf('</h1>'))
+}
+console.log('Mail layout, deposit and changeover tests passed')

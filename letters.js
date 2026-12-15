@@ -1,12 +1,12 @@
 export const sender='info@casamaelysdelsol.be'
 export const home='https://casamaelysdelsol.be'
-export const names=['Aanvraag ontvangen','Optie en voorschot','Boeking bevestigd','Openstaand saldo','Praktische informatie','Aankomst','Vertrek','Bedankt en feedback','Melding aan eigenaar','Aanvraag afgewezen','Annulering','Persoonlijk antwoord']
-export const triggers=['Nieuwe aanvraag','Status In optie','Bevestigd en betaling geregistreerd','voor aankomst','voor aankomst','voor aankomst','voor vertrek','na vertrek','Nieuwe aanvraag · naar eigenaar','Status Afgewezen','Status Geannuleerd','Vanuit de boekingsfiche']
+export const names=['Aanvraag ontvangen','Optie en waarborg','Boeking bevestigd','Openstaand saldo','Praktische informatie','Aankomst','Vertrek','Bedankt en feedback','Melding aan eigenaar','Aanvraag afgewezen','Annulering','Persoonlijk antwoord']
+export const triggers=['Nieuwe aanvraag','Status In optie','Bevestigd en waarborg ontvangen','voor aankomst','voor aankomst','voor aankomst','voor vertrek','na vertrek','Nieuwe aanvraag · naar eigenaar','Status Afgewezen','Status Geannuleerd','Vanuit de boekingsfiche']
 const subjects=['We hebben je aanvraag ontvangen','Jouw optie bij Casa Maëlys del Sol','Je verblijf is bevestigd','Het saldo van je verblijf','Binnenkort in Villamartín','Welkom bij Casa Maëlys del Sol','Goed om te weten voor je vertrek','Hoe was je verblijf?','Nieuwe aanvraag van {naam}','Je aanvraag voor {aankomst}','Annulering van je verblijf','Re: je verblijf van {aankomst} tot {vertrek}']
 const bodies=[
 'Bedankt voor je aanvraag voor {gasten} van {aankomst} tot {vertrek}. We kijken de kalender en de prijs na en nemen per mail contact met je op.\n\nJe datums zijn nog niet gereserveerd. Je hoeft nu niets te betalen. Wil je iets wijzigen? Antwoord gerust op deze mail.\n\nInchecken vanaf 14.00 uur op de aankomstdag. Uitchecken uiterlijk om 10.00 uur op de vertrekdag.',
-'We houden {aankomst} tot {vertrek} voor je in optie. Het afgesproken totaal voor {gasten} is {totaal}, exclusief eindschoonmaak en waarborg.\n\nVoorschot: {voorschot}.\n{betaling}\n\nZodra we je voorschot ontvangen, sturen we je de definitieve bevestiging.',
-'Je boeking voor {gasten} is definitief. Je kunt op {aankomst} vanaf 14.00 uur inchecken. Op {vertrek} check je uiterlijk om 10.00 uur uit.\n\nHuur exclusief eindschoonmaak en waarborg: {totaal}\nOntvangen: {betaald}\nNog te betalen: {saldo}\n\nVoor je aankomst bezorgen we je de praktische informatie.',
+'We houden {aankomst} tot {vertrek} voor je in optie. Het afgesproken totaal voor {gasten} is {totaal}, exclusief eindschoonmaak en waarborg.\n\nBetaal eerst de waarborg van {waarborg} om je boeking te bevestigen. Na ontvangst sturen we je een bevestiging. De volledige huur blijft verschuldigd. Na controle krijg je de waarborg terug als alles in orde is.\n\n{betaling}',
+'Je boeking voor {gasten} is definitief. Je kunt op {aankomst} vanaf 14.00 uur inchecken. Op {vertrek} check je uiterlijk om 10.00 uur uit.\n\nHuur exclusief eindschoonmaak en waarborg: {totaal}\nHuur ontvangen: {betaald}\nHuur nog te betalen: {saldo}\n\nWaarborg ontvangen: {waarborg}. Die krijg je na controle terug als alles in orde is.\n\nVoor je aankomst bezorgen we je de praktische informatie.',
 'Voor je verblijf van {aankomst} tot {vertrek} staat nog {saldo} open, exclusief eindschoonmaak en waarborg.\n\n{betaling}\n\nHeb je intussen betaald? Laat het ons even weten, dan kijken we het na.',
 'Op {aankomst} verwelkomen we je in Villamartín.\n\nAdres: {adres}\nParkeren: {parking}\n\nOp de dag van aankomst kun je vanaf 14.00 uur inchecken. Op de dag van vertrek check je uiterlijk om 10.00 uur uit. We hebben ruimte voor maximaal vier personen. Binnen roken, feesten en huisdieren zijn niet toegestaan.\n\nHeb je nog een vraag over je reis? Antwoord gerust op deze mail.',
 'Je kunt op {aankomst} vanaf 14.00 uur naar binnen. Bewaar deze mail voor onderweg.\n\nAdres: {adres}\nSleutels: {sleutels}\nParking: {parking}\nWifi: {wifi}\n\nGeniet van je vakantie onder de Spaanse zon!',
@@ -18,18 +18,36 @@ const bodies=[
 '{antwoord}'
 ]
 export const initial={live:false,details:{betaling:'',adres:'',parking:'Ondergrondse privéparking, plaats 75.',sleutels:'',wifi:'',uitchecken:''},templates:subjects.map((subject,i)=>({subject,body:i===8?bodies[i]:'Dag {naam},\n\n'+bodies[i]+(i<=5?'\n\nDe eindschoonmaak betaal je apart ter plaatse aan de sleutelbeheerder (keyholder).':'')+'\n\nZonnige groeten,\nCasa Maëlys del Sol',active:true,days:[0,0,0,30,7,1,1,1,0,0,0,0][i]}))}
-export const sample={name:'Lotte',n:'2',start:'2027-07-12',end:'2027-07-19',antwoord:"Hier komt je persoonlijke antwoord.",total:825,paid:250,deposit:250,email:'voorbeeld@example.org'}
-export const tokens=['antwoord','naam','gasten','aankomst','vertrek','email','totaal','voorschot','betaald','saldo','dashboard',...Object.keys(initial.details)]
+export const sample={name:'Lotte',n:'2',start:'2027-07-12',end:'2027-07-19',antwoord:"Hier komt je persoonlijke antwoord.",total:835.71,paid:0,deposit:300,email:'voorbeeld@example.org'}
+export const tokens=['antwoord','naam','gasten','aankomst','vertrek','email','totaal','waarborg','voorschot','betaald','saldo','dashboard',...Object.keys(initial.details)]
 export function renderMail(config,i,r){
  const format=x=>x==null?'':new Intl.NumberFormat('nl-BE',{style:'currency',currency:'EUR'}).format(x)
  const date=x=>x.split('-').reverse().join('/')
- const values={...config.details,antwoord:r.antwoord,naam:r.name,gasten:r.n+(r.n==='1'?' gast':' gasten'),aankomst:date(r.start),vertrek:date(r.end),email:r.email,totaal:format(r.total),voorschot:format(r.deposit),betaald:format(r.paid||0),saldo:format(r.total==null?null:r.total-(r.paid||0)),dashboard:home+'/beheer'}
+ const values={...config.details,antwoord:r.antwoord,naam:r.name,gasten:r.n+(r.n==='1'?' gast':' gasten'),aankomst:date(r.start),vertrek:date(r.end),email:r.email,totaal:format(r.total),waarborg:format(r.deposit),voorschot:format(r.deposit),betaald:format(r.paid||0),saldo:format(r.total==null?null:r.total-(r.paid||0)),dashboard:home+'/beheer'}
  const missing=new Set()
  const replace=s=>s.replace(/\{([^{}]*)\}/g,(m,k)=>{if(!tokens.includes(k)||!values[k]?.trim()){missing.add(k);return m}return String(values[k])})
  const t=config.templates[i],subject=replace(t.subject).replace(/[\r\n]/g,' '),body=replace(t.body)
- return {subject,body,missing:[...missing]}
+ return {kind:i,subject,body,missing:[...missing]}
 }
 export function htmlMail(m){
  const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
- return '<div style="background:#faf4e9;padding:20px"><div style="max-width:580px;margin:auto;background:white;color:#153f42;font:16px/1.65 Arial,sans-serif"><div style="text-align:center;padding:18px"><img width="132" alt="Casa Maëlys del Sol" src="'+home+'/beelden/casa.webp"></div><img width="580" style="width:100%;height:auto" alt="Het zonneterras" src="'+home+'/beelden/61-960.webp"><div style="padding:24px"><div style="font:12px Arial;letter-spacing:2px;color:#a34825">VILLAMARTÍN · COSTA BLANCA</div><h2 style="color:#153f42;font:28px Georgia">'+esc(m.subject)+'</h2>'+esc(m.body).replaceAll('\n','<br>')+'</div><div style="background:#153f42;color:white;padding:20px;text-align:center">Casa Maëlys del Sol · Villamartín<br><a style="color:#ffe3a7" href="mailto:'+sender+'">'+sender+'</a></div></div></div>'
+ const row=(body,style='',bg='#ffffff')=>'<tr><td bgcolor="'+bg+'" style="background:'+bg+';'+style+'">'+body+'</td></tr>'
+ const table=(content,style='')=>'<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;table-layout:fixed;width:100%;'+style+'">'+content+'</table>'
+ const link=(url,title)=>'<a style="color:#165650;text-decoration:underline;font-weight:bold" href="'+esc(url)+'">'+title+'</a>'
+ const secret=m.kind===12
+ const banner=[0,2,4,7].includes(m.kind)
+ const intro=secret?'Stel veilig een nieuw wachtwoord in.':m.body.replace(/^Dag [^\n]*\n+/,'').replace(/\s+/g,' ').slice(0,105)
+ const paragraphs=m.body.trim().split(/\r?\n\s*\r?\n/).map((part,i)=>{
+ let line=esc(part).replace(/\r?\n/g,'<br>').replace(/\b\d{2}\/\d{2}\/\d{4}\b/g,d=>'<strong style="color:#15494a">'+d+'</strong>')
+ if(m.kind===8)line=line.replace(home+'/beheer',link(home+'/beheer','Open het dashboard'))
+ if(secret&&part.startsWith(home+'/beheer#reset='))line='<a style="background-color:#15494a;color:#fff;display:inline-block;padding:13px 20px;font:bold 16px Arial;border-radius:8px" href="'+esc(part)+'">Wachtwoord instellen</a>'
+ const total=/^(Huur|Totaal|Voorschot:|Aankomst:|Adres:)/.test(part)
+ return '<p style="font:16px/25px Arial,sans-serif;color:#233f40;margin:0 0 16px;word-break:normal;overflow-wrap:anywhere;'+(total?'background:#faf4e9;padding:14px;border-left:3px solid #d59b48;':'')+'">'+line+'</p>'
+ }).join('')
+ const top='<tr><td width="82" style="width:82px"><img width="78" height="68" src="'+home+'/beelden/casa-mail-v2.png" alt="Casa Maëlys" style="display:block;width:78px;height:68px;border:0;background:#fff"></td><td align="right" style="color:#94502d;font:11px/18px Arial,sans-serif;letter-spacing:1.6px">VILLAMARTÍN<br>COSTA BLANCA</td></tr>'
+ const card=row(table(top),'padding:14px 6%;border-top:4px solid #dfaa57;border-bottom:1px solid #f0dfc7')+
+ row('<h1 style="font:normal 27px/33px Georgia,serif;color:#153f42;margin:0 0 18px;overflow-wrap:anywhere">'+esc(m.subject)+'</h1>'+paragraphs,'padding:22px 6% 6px;word-wrap:break-word')+
+ (banner?row('<img src="'+home+'/beelden/terras-mail-v2.jpg" width="600" alt="Het zonneterras van Casa Maëlys" style="border:0;display:block;width:100%;height:auto;max-width:600px">','line-height:0;font-size:0'):'')+
+ row('<a href="'+home+'" style="color:#ffe5af;text-decoration:none;font:20px/28px Georgia,serif">Casa Maëlys del Sol</a><br><a style="color:#ffffff;font:14px/26px Arial,sans-serif" href="mailto:'+sender+'">'+sender+'</a>','padding:18px 10px;text-align:center','#153f42')
+ return '<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+esc(m.subject)+'</title></head><body style="margin:0;padding:0;background:#f8f3e9;-webkit-text-size-adjust:100%"><div style="display:none;max-height:0;overflow:hidden;mso-hide:all">'+esc(intro)+'</div>'+table(row('<!--[if mso]><table role="presentation" width="600" align="center"><tr><td><![endif]-->'+table(card,'max-width:600px;margin:0 auto;text-align:left;')+'<!--[if mso]></td></tr></table><![endif]-->','padding:8px;text-align:center','#f8f3e9'))+'</body></html>'
 }

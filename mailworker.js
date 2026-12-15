@@ -53,7 +53,7 @@ export async function tick(env,now=new Date(),instant=false){
  }
  subject=(test?'[TEST] ':'')+m.subject;body=m.body
  try{
- const r=await fetch('https://api.brevo.com/v3/smtp/email',{method:'POST',headers:{'api-key':env.BREVO_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({sender:{name:'Casa Maëlys del Sol',email:sender},to:[{email:recipient}],replyTo:{email:sender},subject,textContent:body,htmlContent:htmlMail({subject,body})}),signal:AbortSignal.timeout(12000)})
+ const r=await fetch('https://api.brevo.com/v3/smtp/email',{method:'POST',headers:{'api-key':env.BREVO_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({sender:{name:'Casa Maëlys del Sol',email:sender},to:[{email:recipient}],replyTo:{email:sender},subject,textContent:body,htmlContent:htmlMail({kind:k,subject,body})}),signal:AbortSignal.timeout(12000)})
  if(r.ok)await done('Verzonden','Door Brevo aanvaard')
  else {
  const error=await r.json().catch(()=>({}))
