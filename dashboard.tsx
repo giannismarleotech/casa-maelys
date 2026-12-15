@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState} from 'react'
-import {CalendarDays,Lock,Mail,Phone,Plus,RefreshCw,LogOut,X,Search} from 'lucide-react'
+import Studio from './studio'
+import {LayoutDashboard,Inbox,BookOpen,Wallet,Archive,PanelTop,Images,Tags,Sun,ExternalLink,CalendarDays,Lock,Mail,Phone,Plus,RefreshCw,LogOut,X,Search} from 'lucide-react'
 import {short,today,nights} from './stay'
 type Row=Record<string,any>
 const titles:Record<string,string>={Nieuw:'Nieuwe aanvraag',Optie:'In optie',Vast:'Bevestigd',Blok:'Geblokkeerd',Afgewezen:'Afgewezen',Geannuleerd:'Geannuleerd'}
@@ -45,6 +46,7 @@ function Editor({row,close,save,busy,error}:any){
  </form></dialog>
 }
 export default function Dashboard(){
+ const [view,V]=useState('Overzicht')
  const [token,T]=useState(''),[rows,R]=useState<Row[]>([]),[ready,A]=useState(false),[busy,B]=useState(false),[notice,N]=useState(''),[error,F]=useState(''),[edit,E]=useState<Row|null>(null),[filter,G]=useState('Actief'),[query,Q]=useState(''),[date,D]=useState(''),[month,M]=useState(today().slice(0,7)),[sync,Y]=useState('')
  const seq=useRef(0)
  function logout(){seq.current++;T('');A(false);R([]);E(null);B(false);F('');N('');Q('');D('');G('Actief')}
@@ -74,10 +76,10 @@ export default function Dashboard(){
  const r=await fetch('/api',{method:'POST',headers:{authorization:token,'Content-Type':'application/json'},body:JSON.stringify(data)})
  if(r.status===403){logout();return}
  if(!r.ok){F(r.status===409?'Deze nachten zijn al bezet. Controleer de kalender.':r.status===412?'Ondertussen gewijzigd. Sluit en open de boeking opnieuw.':'Controleer de datums, gastgegevens en bedragen.');await refresh();return}
- E(null);Q('');D('');G(past(data)?'Archief':'Actief');M(data.start.slice(0,7));N(data.action==='delete'?'Registratie verwijderd.':'Opgeslagen. De kalender is bijgewerkt.');await refresh()
+ E(null);Q('');D('');V(past(data)?'Archief':'Overzicht');G(past(data)?'Archief':'Actief');M(data.start.slice(0,7));N(data.action==='delete'?'Registratie verwijderd.':'Opgeslagen. De kalender is bijgewerkt.');await refresh()
  }catch{F('Geen verbinding. Controleer het overzicht voor je opnieuw opslaat.')}finally{B(false)}
  }
- if(!ready)return <div className="owner"><form className="loginBox" onSubmit={async e=>{e.preventDefault();B(true);await refresh(String(new FormData(e.currentTarget).get('code')).trim());B(false)}}><small><Lock size={16}/> Privé · Casa Maëlys</small><h1>Boekingsbeheer</h1><label>Beheercode<input name="code" type="password" autoComplete="current-password" required/></label><button className="cta" disabled={busy}>{busy?'Even geduld…':'Aanmelden'}</button><div role="status">{notice}</div></form></div>
+ if(!ready)return <div className="owner entry"><form className="loginBox" onSubmit={async e=>{e.preventDefault();B(true);await refresh(String(new FormData(e.currentTarget).get('code')).trim());B(false)}}><small><Lock size={16}/> Privé · Casa Maëlys</small><h1>Casa Maëlys</h1><p>Beheer je verblijven en website.</p><label>Beheercode<input name="code" type="password" autoComplete="current-password" required/></label><button className="cta" disabled={busy}>{busy?'Even geduld…':'Aanmelden'}</button><div role="status">{notice}</div></form></div>
  const now=today(),first=new Date(month+'-01T00:00Z')
  const change=(n:number)=>{M(iso(new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+n,1))).slice(0,7));D('')}
  const active=rows.filter(x=>!past(x))
@@ -86,12 +88,27 @@ export default function Dashboard(){
  const on=(r:Row,d:string)=>r.start<=d&&d<r.end
  const filtered=rows.filter(r=>(date?!closed(r)&&(on(r,date)||r.end===date):filter==='Archief'?past(r):!past(r)&&(filter==='Actief'||filter===r.status))&&[r.name,r.email,r.phone,r.start,r.end,r.note].join(' ').toLowerCase().includes(query.trim().toLowerCase())).sort((a,b)=>filter==='Archief'?b.start.localeCompare(a.start):Number(b.status==='Nieuw')-Number(a.status==='Nieuw')||a.start.localeCompare(b.start))
  const choose=(k:string)=>{D('');G(k);Q('')}
- return <div className="owner">
- <div className="dashLine"><div><small>Casa Maëlys del Sol</small><h1>Boekingsbeheer</h1></div><div className="util"><button onClick={()=>refresh()}><RefreshCw size={17}/>Vernieuwen</button><button onClick={logout}><LogOut size={17}/>Afmelden</button></div></div>
+ const tabs:any[]=[['Overzicht',LayoutDashboard,'Actief'],['Aanvragen',Inbox,'Nieuw'],['Boekingen',BookOpen,'Actief'],['Kalender',CalendarDays,'Actief'],['Betalingen',Wallet,'Vast'],['Archief',Archive,'Archief'],['Website',PanelTop],['Hoofdfoto’s',Images],['Prijzen',Tags],['Contact',Phone]]
+ const cms=tabs.slice(6).some(([t])=>t===view)
+ const list=['Aanvragen','Boekingen','Archief','Betalingen'].includes(view)
+ const confirmed=rows.filter(x=>x.status==='Vast')
+ const paymentRows=confirmed.filter(r=>[r.name,r.email,r.phone].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
+ const received=confirmed.reduce((v,r)=>v+(r.paid||0),0)
+ const remaining=confirmed.reduce((v,r)=>v+(r.total==null?0:r.total-(r.paid||0)),0)
+ function navigate(t:string,k:string){V(t);choose(k||'Actief');N('');window.scrollTo(0,0)}
+ return <div className="owner console">
+ <div className="rail"><div className="brand"><Sun size={33}/><span>Casa Maëlys<br/><small>Del Sol · Beheer</small></span></div>
+ <div className="navscroll">{tabs.map(([t,Icon,k],i)=><button key={t} aria-current={view===t?'page':undefined} onClick={()=>navigate(t,k)}><Icon size={19}/>{t}{i===1&&<b>{active.filter(x=>x.status==='Nieuw').length}</b>}</button>)}</div>
+ <a href="/" target="_blank" rel="noopener"><ExternalLink size={17}/>Website bekijken</a></div>
+ <div className="desk">
+ <div className="dashLine topbar"><div><small>Casa Maëlys del Sol</small><h1>{view}</h1></div><div className="util"><button onClick={()=>refresh()}><RefreshCw size={17}/>Vernieuwen</button><button onClick={()=>{if(!document.querySelector('.studio .cta:enabled')||confirm('Afmelden en niet-gepubliceerde wijzigingen verliezen?')){logout();V('Overzicht')}}}><LogOut size={17}/>Afmelden</button></div></div>
+ <div hidden={!cms}><Studio token={token} mode={cms?view:'Contact'}/></div>
+ {!cms&&<>
  <div className="dashLine"><span>Bijgewerkt om {sync}</span><div className="util"><button className="cta" onClick={()=>add()}><Plus size={18}/>Boeking toevoegen</button><button onClick={()=>add(true)}><Lock size={16}/>Blokkeren</button></div></div>
  {notice&&<p role="status">{notice}</p>}
- <div className="metrics">{types.map(([k,label])=><button key={k} aria-pressed={!date&&filter===k} onClick={()=>choose(k)}><strong>{active.filter(x=>x.status===k).length}</strong>{label}</button>)}</div>
- <div className="workspace"><div><div className="planner">
+  {view==='Betalingen'&&<div className="ledger"><div>Ontvangen<strong>{money(received)}</strong></div><div>Openstaand<strong>{money(remaining)}</strong></div><div>Zonder totaalbedrag<strong>{confirmed.filter(r=>r.total==null).length}</strong></div><p>Alle bevestigde verblijven, ook eerdere. Klik op een verblijf om een betaling te registreren. Exclusief waarborg.</p></div>}
+ {['Overzicht','Kalender','Boekingen'].includes(view)&&<div className="metrics">{types.map(([k,label])=><button key={k} aria-pressed={!date&&filter===k} onClick={()=>choose(k)}><strong>{active.filter(x=>x.status===k).length}</strong>{label}</button>)}</div>}
+ <div className={'workspace '+(list?'listing':view==='Kalender'?'widecal':'')}><div><div className="planner">
  <div className="dashLine"><button onClick={()=>change(-1)}>Vorige</button><b>{first.toLocaleDateString('nl-BE',{month:'long',year:'numeric',timeZone:'UTC'})}</b><button onClick={()=>change(1)}>Volgende</button></div>
  <div className="monthGrid">{'Ma Di Wo Do Vr Za Zo'.split(' ').map(s=><span key={s}>{s}</span>)}{Array.from({length:31},(_,i)=>{
  const d=shift(month+'-01',i);if(!d.startsWith(month))return null
@@ -102,14 +119,16 @@ export default function Dashboard(){
  <p>Kies een dag om de verblijven te zien. Alleen aanvragen in het geel laten de nachten vrij.</p>
  <button className="under" onClick={()=>{M(now.slice(0,7));choose('Actief')}}>Naar deze maand</button>
  </div>{arrival&&<button className="arrival" onClick={()=>open(arrival)}><CalendarDays/>Volgende aankomst<br/>{short(arrival.start)} · {arrival.name}</button>}</div>
- <div className="inbox"><div className="dashLine"><h2>{date?short(date):filter==='Actief'?'Alle verblijven':filter==='Archief'?'Archief':titles[filter]}</h2><div className="util"><button onClick={()=>choose('Actief')}>Alle actieve</button><button onClick={()=>choose('Archief')}>Archief</button></div></div>
+ <div className="inbox"><div className="dashLine"><h2>{view==='Betalingen'?'Bevestigde verblijven':date?short(date):filter==='Actief'?'Alle verblijven':filter==='Archief'?'Archief':titles[filter]}</h2>{!list&&<div className="util"><button onClick={()=>choose('Actief')}>Alle actieve</button><button onClick={()=>choose('Archief')}>Archief</button></div>}</div>
  <label className="lookup"><Search size={18}/><input aria-label="Zoek in boekingen" type="search" placeholder="Zoek op naam, e-mail of telefoon" value={query} onChange={e=>Q(e.target.value)}/></label>
  {date&&<div className="dashLine"><button onClick={()=>add()}>Boek vanaf deze dag</button><button onClick={()=>add(true)}>Blokkeer deze dag</button></div>}
- {!filtered.length&&<p className="empty">{rows.length?'Geen resultaten voor deze selectie.':'Nog geen boekingen. Nieuwe aanvragen van de website verschijnen hier automatisch.'}</p>}
- {filtered.map(r=><button className="booking" key={r.id} onClick={()=>open(r)}>
+ {!(view==='Betalingen'?paymentRows:filtered).length&&<p className="empty">{rows.length?'Geen resultaten voor deze selectie.':'Nog geen boekingen. Nieuwe aanvragen van de website verschijnen hier automatisch.'}</p>}
+ {(view==='Betalingen'?paymentRows:filtered).map(r=><button className="booking" key={r.id} onClick={()=>open(r)}>
  <span className="badge" data-state={r.status}>{titles[r.status]}</span><b>{r.name}</b>
  <span>{short(r.start)} – {short(r.end)}</span><span>{nights(r.start,r.end)} {nights(r.start,r.end)===1?'nacht':'nachten'}{!r.block&&' · '+r.n+(r.n==='1'?' gast':' gasten')}</span>
- {r.total!=null&&<span>Openstaand: {money(r.total-(r.paid||0))}</span>}
+ {r.total!=null&&<span>Verblijf {money(r.total)} · Ontvangen {money(r.paid||0)} · Openstaand: {money(r.total-(r.paid||0))}</span>}
  {r.msg&&<span className="excerpt">{r.msg}</span>}<u>Bekijken en wijzigen</u></button>)}</div></div>
- {edit&&<Editor row={edit} close={()=>E(null)} busy={busy} save={save} error={error}/>}</div>
+ </>}
+ {edit&&<Editor row={edit} close={()=>E(null)} busy={busy} save={save} error={error}/>}</div></div>
 }
+

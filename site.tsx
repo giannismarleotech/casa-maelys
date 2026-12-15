@@ -1,7 +1,8 @@
+import {cfg,preview,paint,read} from './content'
 'use client'
 import {Photo,labels,useFrames,large} from './photo'
 import {Features,Prices,Places} from './details'
-import {useState,useEffect,useRef} from 'react'
+import {useState,useEffect,useRef,useMemo} from 'react'
 import {CalendarDays,UsersRound,MapPin,Menu,X,Sun,Phone,Mail,Images,Pause,Play} from 'lucide-react'
 import Contact,{Channels,Chat} from './contact'
 import Dashboard from './dashboard'
@@ -9,15 +10,15 @@ import Stay from './stay'
 import Calendar from './calendar'
 const pages:Record<string,string>={'':'Home',appartement:'Het appartement',fotos:"Foto’s",omgeving:'Omgeving',prijzen:'Prijzen',contact:'Contact',beschikbaarheid:'Beschikbaarheid',beheer:'Beheer',privacy:'Privacybeleid'}
 const groups:Record<string,number[]>={"Binnen":[63,50,51,7,40,6,49,67,3,4,8,9,10,11,13,19,20,24,30,44,52,58,59],"Buiten":[14,26,61,36,43],"Omgeving":[46,39,42,37,48]}
-const slides=[61,63,50,14,39]
+
 const all=Object.values(groups).flat()
 function Collection({list}:{list:number[]}){
  const d=useRef<HTMLDialogElement>(null),touch=useRef(0),[open,O]=useState(false)
- const {index,go,move,src,error}=useFrames(list,open)
+ const {index,go,move,src,error}=useFrames(useMemo(()=>list.map(n=>cfg.photos['fotos|'+n]||n),[list]),open)
  return <><div className="grid">{list.map((x,j)=><button key={x} onClick={()=>{go(j);O(true);d.current?.showModal()}}><Photo id={x} layout="(max-width:760px) 44vw, 29vw" early={j<4}/></button>)}</div>
  <dialog className="viewer" ref={d} aria-label="Fotogalerij" onClose={()=>O(false)} onKeyDown={e=>{if(e.key==='ArrowRight')move(1);if(e.key==='ArrowLeft')move(-1)}}>
  <div className="largeView" onTouchStart={e=>touch.current=e.touches[0].clientX} onTouchEnd={e=>{const dx=e.changedTouches[0].clientX-touch.current;if(Math.abs(dx)>45)move(dx<0?1:-1)}}>
- {src?<img src={src} alt={labels[list[index]]}/>:!error&&'Foto laden…'}{error&&<p>Deze foto kon niet laden. Kies een andere foto.</p>}</div>
+ {src?<img src={src} alt={labels[cfg.photos['fotos|'+list[index]]||list[index]]}/>:!error&&'Foto laden…'}{error&&<p>Deze foto kon niet laden. Kies een andere foto.</p>}</div>
  <div className="line"><button onClick={()=>move(-1)}>Vorige</button><span aria-live="polite">{index+1} / {list.length}</span><button onClick={()=>move(1)}>Volgende</button><button onClick={()=>d.current?.close()} aria-label="Sluiten"><X/></button></div></dialog></>
 }
 function Gallery(){
@@ -34,21 +35,23 @@ function Horizon(){
  <path d="M11 83Q29 76 47 83T83 83T119 83T155 83M32 93Q45 87 58 93T84 93T110 93T136 93"/></svg>
 }
 function Album(){
+ const slides=cfg.slides
  const {index:i,move,go:I,src,error}=useFrames(slides)
- const [paused,P]=useState(false),start=useRef(0)
+ const [paused,P]=useState(preview),start=useRef(0)
  const [last,L]=useState(large(slides[0]))
  useEffect(()=>{if(!src)return;const t=setTimeout(()=>L(src),760);return()=>clearTimeout(t)},[src])
- const titles=['Het zonneterras','De woonkamer','De zithoek','Het terras','De kust van Orihuela']
+ const titles=slides.map(x=>labels[x])
 
  useEffect(()=>{if(paused||matchMedia('(prefers-reduced-motion: reduce)').matches)return
  const timer=setInterval(()=>{if(!document.hidden&&scrollY<innerHeight)move(1)},7200)
  return ()=>clearInterval(timer)},[paused,i])
  return <figure className="album" onTouchStart={e=>start.current=e.touches[0].clientX} onTouchEnd={e=>{const d=e.changedTouches[0].clientX-start.current;if(Math.abs(d)>45)move(d<0?1:-1)}}>
  <div className="window"><img className="on" src={last} alt="" fetchPriority="high"/><img key={i} className="on fadephoto" src={src||last} alt={titles[i]} fetchPriority="high"/>
- <div className="slideNav"><button className="toggle" aria-label={paused?'Afspelen':'Pauzeren'} onClick={()=>P(!paused)}>{paused?<Play size={16}/>:<Pause size={16}/>}</button>{slides.map((x,j)=><button className="dot" key={x} aria-label={titles[j]} aria-pressed={i===j} onClick={()=>{P(true);I(j)}}/>)}</div></div>
+ <div className="slideNav"><button className="toggle" aria-label={paused?'Afspelen':'Pauzeren'} onClick={()=>P(!paused)}>{paused?<Play size={16}/>:<Pause size={16}/>}</button>{slides.map((x,j)=><button className="dot" key={j} aria-label={titles[j]} aria-pressed={i===j} onClick={()=>{P(true);I(j)}}/>)}</div></div>
  <figcaption>{error?'Foto niet beschikbaar':titles[i]}</figcaption></figure>
 }
 export default function Site({p}:{p:string}){
+ if(p==='beheer')return window===parent?<div className="beheer"><Dashboard/></div>:null
  const [menu,U]=useState(false)
  const book=<a className="cta" href="/beschikbaarheid"><CalendarDays size={18}/> Beschikbaarheid</a>
  useEffect(()=>{
@@ -82,6 +85,6 @@ export default function Site({p}:{p:string}){
 {p==='prijzen'&&<><Prices/>{rules}</>}
 {p==='contact'&&<Contact/>}
 {p==='privacy'&&<section><h2>Je verblijfsaanvraag</h2><p>De verhuurder van Casa Maëlys del Sol gebruikt je naam, e-mailadres, reisdata, aantal gasten en eventuele opmerkingen om je vraag te beantwoorden en je verblijf te regelen. Dit gebeurt op jouw verzoek ter voorbereiding en uitvoering van de huurovereenkomst. Zonder contactgegevens kunnen we je aanvraag niet opvolgen.</p><p>Alleen de beheerders zien de aanvragen. De kalender toont uitsluitend bezette periodes. De technische verwerking verloopt via Cloudflare. We bewaren aanvragen zolang nodig voor opvolging en afhandeling van je verblijf, en langer wanneer een wettelijke bewaarplicht geldt.</p><h2>Externe diensten</h2><p>Deze website plaatst zelf geen advertentiecookies. De hosting kan noodzakelijke cookies gebruiken voor toegang en beveiliging. Facebook en Google Maps hanteren hun eigen privacybeleid zodra je hun links opent.</p><h2>Je rechten</h2><p>Neem contact op voor inzage, correctie, verwijdering, beperking, overdracht of bezwaar. Je kan ook een klacht indienen bij je lokale toezichthouder of de Spaanse gegevensbeschermingsautoriteit <a href="https://www.aepd.es/">AEPD</a>.</p>{contact}</section>}
-{p==='beheer'?<Dashboard/>:p==='beschikbaarheid'?<><p>Kies je reisdata en stuur ons een vrijblijvende aanvraag. We bevestigen de beschikbaarheid en de prijs per e-mail.</p><Calendar admin={false}/></>:p==='contact'?null:<section className="next"><Horizon/><h2>Tot in <em>Villamartín</em></h2><p className="invite">Interesse in een vakantie bij ons? Bekijk de <a href="/prijzen">prijzen</a> of <a href="/contact">stuur ons een berichtje</a>.</p>{book}</section>}</main>
+{p==='beschikbaarheid'?<><p>Kies je reisdata en stuur ons een vrijblijvende aanvraag. We bevestigen de beschikbaarheid en de prijs per e-mail.</p><Calendar admin={false}/></>:p==='contact'?null:<section className="next"><Horizon/><h2>Tot in <em>Villamartín</em></h2><p className="invite">Interesse in een vakantie bij ons? Bekijk de <a href="/prijzen">prijzen</a> of <a href="/contact">stuur ons een berichtje</a>.</p>{book}</section>}</main>
 <footer><div><h2>Casa Maëlys <em>del Sol</em></h2>{contact}</div><div className="links"><a href="/prijzen">Prijzen & huisregels</a><a href="/privacy">Privacybeleid</a><a href="/beheer">Beheer</a><a href="/?intro=1" data-replay="">Intro opnieuw bekijken</a><a className="maker" href="https://marleo.tech"><Sun/><img src="/marleo.svg" alt=""/><span>marleo<span className="gt">.tech</span></span></a></div></footer></>
 }

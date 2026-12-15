@@ -1,3 +1,4 @@
+import {cfg,preview,paint,read} from './content'
 'use client'
 import {useEffect,useState,useRef} from 'react'
 import {Dates,Guests,clash,nights,short} from './stay'
@@ -45,8 +46,9 @@ export default function Calendar({admin}:{admin:boolean}){
 {!admin&&<><label>Volledige naam<input name="name" autoComplete="name" placeholder="Voor- en achternaam" required maxLength={100}/></label>
 <label>E-mailadres<input type="email" name="email" autoComplete="email" placeholder="naam@voorbeeld.be" required maxLength={200}/></label>
 <label>Vraag of opmerking (optioneel)<textarea rows={2} name="msg" maxLength={800}/></label>
-<p className="fine"><a href="/prijzen" target="_blank" rel="noopener">Weekprijzen 2026</a> · Andere jaren op aanvraag. Schoonmaak €90, waarborg €300. <a href="/privacy" target="_blank" rel="noopener">Privacy</a></p></>}
+<p className="fine"><a href="/prijzen" target="_blank" rel="noopener">Weekprijzen {cfg.year}</a> · Andere jaren op aanvraag. Schoonmaak €{cfg.clean}, waarborg €{cfg.bond}. <a href="/privacy" target="_blank" rel="noopener">Privacy</a></p></>}
 <button className="cta" disabled={busy||!start||!end||!!conflict}>{busy?'Even geduld…':admin?'Blokkeer periode':'Verstuur aanvraag'}</button>
 {!admin&&<p className="fine">Je betaalt nu niets. Je reservatie is definitief na ontvangst van het voorschot.</p>}<div role="status">{notice}</div></form></div>
 {admin&&<><h2>Aanvragen en verblijven</h2><p>Bevestig na ontvangst van het voorschot. Mail de gast zelf over je beslissing.</p>{!rows.length&&'Nog geen aanvragen.'}{rows.map(r=>{const a=JSON.parse(r.info);return <article key={r.id}><b>{r.status} · {fmt(r.start)} – {fmt(r.end)}</b><p>{a.name} {a.n&&' · '+a.n+' gasten'} · {new Date(r.created).toLocaleString('nl-BE')}</p><a href={'mailto:'+a.email}>{a.email}</a><p>{a.msg}</p>{r.status==='Nieuw'&&<button className="cta" disabled={busy} onClick={()=>send('accept',{id:r.id})}>Bevestig</button>} <button style={{borderRadius:8,padding:12,textDecoration:"underline"}} disabled={busy} onClick={()=>confirm('Verwijderen en eventuele blokkering opheffen?')&&send('delete',{id:r.id})}>Verwijder</button></article>})}</>}</>}</>
 }
+

@@ -1,0 +1,70 @@
+import {useEffect,useRef,useState} from 'react'
+import {defaults,read} from './content'
+import {labels} from './photo'
+import {Monitor,Smartphone,Upload,Undo2} from 'lucide-react'
+const pages={'':'Home',appartement:'Appartement',fotos:'Foto’s',omgeving:'Omgeving',prijzen:'Prijzen',beschikbaarheid:'Beschikbaarheid',contact:'Contact',privacy:'Privacy'}
+const rates=['Laagseizoen · november – maart','Tussenseizoen · april, mei en oktober','Hoogseizoen · juni en september','Schoolvakanties · juli en augustus']
+const fields={year:'Prijsjaar',clean:'Eindschoonmaak (€)',bond:'Waarborg (€)',kwh:'Inbegrepen kWh per week',extra:'Extra per kWh (€)',tel:'Telefoon en WhatsApp (+landcode)',email:'E-mail',fb:'Facebook-link',map:'Google Maps-link'}
+export default function Studio({token,mode}:any){
+ const [saved,S]=useState<any>(),[draft,D]=useState<any>(),[msg,N]=useState(''),[busy,B]=useState(false),[page,P]=useState(''),[mobile,M]=useState(false),[items,I]=useState<Map<string,Text[]>>(new Map()),[key,K]=useState(''),[slot,H]=useState(''),[rev,R]=useState(0)
+ const frame=useRef<HTMLIFrameElement>(null)
+ const dirty=saved&&draft!==saved.settings
+ const visual=mode==='Website',price=mode==='Prijzen',album=mode==='Hoofdfoto’s'
+ function load(){read().then(v=>{S(v);D(v.settings);N('')}).catch(()=>N('Gegevens laden mislukt.'))}
+ useEffect(load,[])
+ useEffect(()=>{
+ const warn=(e:BeforeUnloadEvent)=>{if(dirty){e.preventDefault();e.returnValue=''}}
+ window.addEventListener('beforeunload',warn)
+ return ()=>window.removeEventListener('beforeunload',warn)
+ },[dirty])
+ useEffect(()=>{K('');H('');I(new Map())},[page,mode,rev])
+ useEffect(()=>()=>{delete (window as any).studioReady;delete (window as any).studioDraft},[])
+ if(!draft)return <div>{msg||'Website laden…'} {msg&&<button onClick={load}>Opnieuw</button>}</div>
+ function set(ch:any){D({...draft,...ch});N('')}
+ function reset(){D(saved.settings);R(rev+1);N('')}
+ function select(k:string){H('');K(k);items.get(k)?.[0].parentElement?.scrollIntoView({block:'center'})}
+ function edit(v:string){
+ const copy={...draft.copy},raw=key.slice(key.indexOf('|')+1)
+ if(v===raw)delete copy[key];else copy[key]=v
+ items.get(key)?.forEach(node=>{node.data=(node.data.match(/^\s*/)?.[0]||'')+v+(node.data.match(/\s*$/)?.[0]||'')})
+ set({copy})
+ }
+ ;(window as any).studioDraft={...draft,extra:Number(draft.extra)}
+ ;(window as any).studioReady=(win:Window,map:Map<string,Text[]>)=>{
+ if(win!==frame.current?.contentWindow)return
+ I(map)
+ const doc=win.document
+ const css=doc.createElement('style');css.textContent='[data-edit],img[data-slot]{cursor:pointer!important}[data-edit]:hover,img[data-slot]:hover{outline:2px dashed #df7139;outline-offset:3px}.reveal{opacity:1!important;transform:none!important}'
+ doc.head.append(css)
+ for(const [k,nodes] of map)for(const n of nodes)n.parentElement?.setAttribute('data-edit',k)
+ doc.addEventListener('click',e=>{
+ const el=e.target as HTMLElement,photo=el.closest('[data-slot]'),t=el.closest('[data-edit]')
+ if(photo){H(photo.getAttribute('data-slot')!);K('')}
+ else if(t){H('');K(t.getAttribute('data-edit')!)}
+ },true)
+ }
+ async function publish(){
+ if(!confirm('Alle wijzigingen op de openbare website publiceren?'))return
+ B(true)
+ try{
+ const r=await fetch('/api?website',{method:'POST',headers:{authorization:token,'Content-Type':'application/json'},body:JSON.stringify({settings:draft,version:saved.version})})
+ if(!r.ok){N(r.status===409?'Iemand anders heeft gepubliceerd. Herlaad het dashboard en controleer de wijzigingen.':r.status===403?'Meld je opnieuw aan.':'Controleer prijzen, links en lege teksten. Geen wijzigingen gepubliceerd.');return}
+ S({settings:draft,version:(await r.json()).version});N('Gepubliceerd. Open de website om het resultaat te bekijken.')
+ }catch{N('Verbinding onderbroken. Controleer de website.')}finally{B(false)}
+ }
+ const pick=(id:number,fn:any)=><select value={id} onChange={e=>fn(+e.target.value)}>{Object.entries(labels).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select>
+ return <div className="studio"><div className="dashLine tools"><b>{dirty?'Ongepubliceerde wijzigingen':'Websitebeheer'}</b><div className="util"><button disabled={busy||!dirty} onClick={()=>confirm('Alle wijzigingen sinds de laatste publicatie wissen?')&&reset()}><Undo2 size={16}/>Terugzetten</button><button disabled={busy||!dirty} className="cta" onClick={publish}><Upload size={16}/>{busy?'Bezig…':'Publiceren'}</button></div></div>
+ <div role="status">{msg}</div>
+ <fieldset disabled={busy}>
+ {visual?<><div className="dashLine"><select aria-label="Pagina" value={page} onChange={e=>P(e.target.value)}>{Object.entries(pages).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select><div className="util"><button aria-pressed={!mobile} onClick={()=>M(false)}><Monitor size={17}/>Breed</button><button aria-pressed={mobile} onClick={()=>M(true)}><Smartphone size={17}/>Mobiel</button></div></div>
+ <div className="canvas"><div className="inspector"><b>Tekst of foto wijzigen</b><p>Klik in het voorbeeld of kies een tekst hieronder. Dezelfde tekst op deze pagina wijzigt overal mee. Kop- en voettekst gelden voor de hele site.</p>
+ <select aria-label="Tekst kiezen" value={key} onChange={e=>select(e.target.value)}><option value="">Tekst kiezen…</option>{Array.from(items.keys()).map(k=><option key={k} value={k}>{k.split('|').slice(1).join('|').slice(0,65)}</option>)}</select>
+ {key&&<><textarea aria-label="Nieuwe tekst" rows={6} maxLength={5000} value={draft.copy[key]??key.slice(key.indexOf('|')+1)} onChange={e=>edit(e.target.value)}/><button className="under" onClick={()=>edit(key.slice(key.indexOf('|')+1))}>Originele tekst</button></>}
+ {slot&&<label>Foto uit de collectie{pick(draft.photos[slot]||+slot.split('|')[1],(n:number)=>{set({photos:{...draft.photos,[slot]:n}});const img=frame.current!.contentDocument!.querySelector('img[data-slot="'+slot+'"]')!;img.removeAttribute('srcset');img.setAttribute('src','/beelden/'+n+'-960.webp')})}</label>}
+ <p>Wijzig tarieven, contactgegevens en hoofdfoto’s via het zijmenu.</p></div>
+ <iframe ref={frame} key={page+rev} title="Websitevoorbeeld" style={{maxWidth:mobile?390:'100%'}} src={'/'+page+'?studio'}/></div></>:album?<div className="photoSet">{draft.slides.map((id:number,j:number)=><label key={j}>Foto {j+1}<img src={'/beelden/'+id+'-480.webp'} alt={labels[id]}/>{pick(id,(v:number)=>set({slides:draft.slides.map((x:number,i:number)=>i===j?v:x)}))}</label>)}</div>:
+ <div className="settings"><h2>{price?'Weekprijzen en kosten':'Contact en sociale media'}</h2><p>{price?'De rekentool en het aanvraagformulier gebruiken deze tarieven. Afgesproken boekingsbedragen blijven behouden.':'Deze gegevens gelden voor de hele website, inclusief de WhatsApp-knop.'}</p>
+ <div className="dashPair">{price&&rates.map((title,i)=><label key={title}>{title} (€)<input type="number" step=".01" min="0.01" value={draft.rates[i]} onChange={e=>set({rates:draft.rates.map((x:number,j:number)=>i===j?(e.target.value===''?'':+e.target.value):x)})}/></label>)}
+ {Object.entries(fields).filter(([k])=>price===(typeof (defaults as any)[k]==='number')).map(([k,l])=><label key={k}>{l}<input type={price?'number':k==='email'?'email':k==='tel'?'tel':'url'} step={k==='year'?1:0.01} value={draft[k]} onChange={e=>set({[k]:price&&e.target.value!==''?+e.target.value:e.target.value})}/></label>)}</div></div>}
+ </fieldset></div>
+}

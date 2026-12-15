@@ -8,6 +8,31 @@ async function admin(){
  return Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')===env.ADMIN_HASH
 }
 
+if(new URL(req.url).searchParams.has('website')){
+ const empty={version:'',settings:{}}
+ if(req.method==='GET'){
+ const exists=await db().prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='casa_site'").first()
+ if(!exists)return reply(empty)
+ const row=await db().prepare('SELECT version,settings FROM casa_site WHERE id=1').first()
+ return reply(row?{version:row.version,settings:JSON.parse(row.settings)}:empty)
+ }
+ if(req.method!=='POST'||!await admin()||req.headers.get('content-type')!=='application/json')return reply(false,403)
+ const body=await req.json().catch(()=>null),s=body?.settings
+ const amount=x=>Number.isFinite(x)&&x>=0&&x<=1000000&&Math.abs(x*100-Math.round(x*100))<1e-6
+ const link=(x,re)=>typeof x==='string'&&x.length<1000&&re.test(x)
+ const pic=n=>[3,4,6,7,8,9,10,11,13,14,19,20,24,26,30,36,37,39,40,42,43,44,46,48,49,50,51,52,58,59,61,63,67].includes(n)
+ const dict=(o,fn)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.entries(o).every(fn)
+ if(!s||typeof body.version!=='string'||!Number.isInteger(s.year)||s.year<2025||s.year>2100||!Array.isArray(s.rates)||s.rates.length!==4||!s.rates.every(x=>amount(x)&&x>0)||![s.clean,s.bond,s.extra,s.kwh].every(amount)||
+ !link(s.tel,/^\+[0-9 ]{7,22}$/)||!link(s.email,/^[^\s@?&#]+@[^\s@?&#]+\.[^\s@?&#]+$/)||
+ !link(s.fb,/^https:\/\/(www\.)?facebook\.com\//)||!link(s.map,/^https:\/\/((www\.|maps\.)?google\.(com|be|es)|maps\.app\.goo\.gl)\//)||
+ !Array.isArray(s.slides)||s.slides.length!==5||!s.slides.every(pic)||!dict(s.photos,([k,v])=>/^\w*\|\d+$/.test(k)&&pic(v))||
+ !dict(s.copy,([k,v])=>k.includes('|')&&typeof v==='string'&&v.trim()&&v.length<=5000)||JSON.stringify(s).length>180000)return reply(false,400)
+ const version=crypto.randomUUID()
+ await db().prepare('CREATE TABLE IF NOT EXISTS casa_site (id INTEGER PRIMARY KEY, version TEXT, settings TEXT)').run()
+ const q=body.version?'UPDATE casa_site SET version=?,settings=? WHERE id=1 AND version=?':'INSERT OR IGNORE INTO casa_site(id,version,settings) VALUES(1,?,?)'
+ const result=await db().prepare(q).bind(version,JSON.stringify(s),...(body.version?[body.version]:[])).run()
+ return result.meta.changes?reply({version}):reply(false,409)
+}
 const occupied="status IN ('Vast','Optie','Blok')"
 if(req.method==='GET'){
  if(new URL(req.url).searchParams.has('beheer')){
