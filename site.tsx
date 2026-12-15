@@ -4,6 +4,7 @@ import {Features,Prices,Places} from './details'
 import {useState,useEffect,useRef} from 'react'
 import {CalendarDays,UsersRound,MapPin,Menu,X,Sun,Phone,Mail,Images,Pause,Play} from 'lucide-react'
 import Contact,{Channels,Chat} from './contact'
+import Dashboard from './dashboard'
 import Stay from './stay'
 import Calendar from './calendar'
 const pages:Record<string,string>={'':'Home',appartement:'Het appartement',fotos:"Foto’s",omgeving:'Omgeving',prijzen:'Prijzen',contact:'Contact',beschikbaarheid:'Beschikbaarheid',beheer:'Beheer',privacy:'Privacybeleid'}
@@ -66,7 +67,7 @@ export default function Site({p}:{p:string}){
 <p>Genieten onder de Spaanse zon in stijl. Jouw vakantie begint hier!</p>
 <div className="actions"><a className="under" href="/fotos"><Images size={18}/> Bekijk alle foto’s</a></div>
 </div><Album/></div><Stay/></>}
-<main className={p||'home'}>{p&&p!=='contact'&&<div className="heading"><small>Casa Maëlys del Sol &nbsp; / &nbsp; Villamartín</small><h1>{pages[p]}</h1><Horizon/></div>}
+<main className={p||'home'}>{p&&p!=='beheer'&&p!=='contact'&&<div className="heading"><small>Casa Maëlys del Sol &nbsp; / &nbsp; Villamartín</small><h1>{pages[p]}</h1><Horizon/></div>}
 {!p&&<><Features/><section className="split"><div className="pair"><Photo id={50}/><Photo id={26} layout="24vw"/></div><div><small>01 &nbsp; / &nbsp; De casa</small><h2>Welkom in <em>onze casa</em></h2><p>Ons gelijkvloerse hoekappartement in Villamartín, aan de Orihuela Costa, is ingericht voor vier gasten. Vanuit elke slaapkamer stap je zo je eigen terras op.</p><p>Begin met een ontbijt in de ochtendzon, neem een duik in een van de drie zwembaden en wandel ’s avonds naar Villamartín Plaza voor tapas en livemuziek.</p><a className="under" href="/appartement">Ontdek het appartement</a></div></section>
 <section className="photoBand"><Photo id={48} layout="90vw"/><div><small>02 &nbsp; / &nbsp; De omgeving</small><h2>Langs de <em>kustlijn</em></h2><a href="/omgeving" className="under">Onze tips in de buurt</a></div></section>
  </>}
@@ -81,6 +82,6 @@ export default function Site({p}:{p:string}){
 {p==='prijzen'&&<><Prices/>{rules}</>}
 {p==='contact'&&<Contact/>}
 {p==='privacy'&&<section><h2>Je verblijfsaanvraag</h2><p>De verhuurder van Casa Maëlys del Sol gebruikt je naam, e-mailadres, reisdata, aantal gasten en eventuele opmerkingen om je vraag te beantwoorden en je verblijf te regelen. Dit gebeurt op jouw verzoek ter voorbereiding en uitvoering van de huurovereenkomst. Zonder contactgegevens kunnen we je aanvraag niet opvolgen.</p><p>Alleen de beheerders zien de aanvragen. De kalender toont uitsluitend bezette periodes. De technische verwerking verloopt via Cloudflare. We bewaren aanvragen zolang nodig voor opvolging en afhandeling van je verblijf, en langer wanneer een wettelijke bewaarplicht geldt.</p><h2>Externe diensten</h2><p>Deze website plaatst zelf geen advertentiecookies. De hosting kan noodzakelijke cookies gebruiken voor toegang en beveiliging. Facebook en Google Maps hanteren hun eigen privacybeleid zodra je hun links opent.</p><h2>Je rechten</h2><p>Neem contact op voor inzage, correctie, verwijdering, beperking, overdracht of bezwaar. Je kan ook een klacht indienen bij je lokale toezichthouder of de Spaanse gegevensbeschermingsautoriteit <a href="https://www.aepd.es/">AEPD</a>.</p>{contact}</section>}
-{['beheer','beschikbaarheid'].includes(p)?<>{!p.includes("beheer")&&<p>Kies je reisdata en stuur ons een vrijblijvende aanvraag. We bevestigen de beschikbaarheid en de prijs per e-mail.</p>}<Calendar admin={p==="beheer"}/></>:p==='contact'?null:<section className="next"><Horizon/><h2>Tot in <em>Villamartín</em></h2><p className="invite">Interesse in een vakantie bij ons? Bekijk de <a href="/prijzen">prijzen</a> of <a href="/contact">stuur ons een berichtje</a>.</p>{book}</section>}</main>
+{p==='beheer'?<Dashboard/>:p==='beschikbaarheid'?<><p>Kies je reisdata en stuur ons een vrijblijvende aanvraag. We bevestigen de beschikbaarheid en de prijs per e-mail.</p><Calendar admin={false}/></>:p==='contact'?null:<section className="next"><Horizon/><h2>Tot in <em>Villamartín</em></h2><p className="invite">Interesse in een vakantie bij ons? Bekijk de <a href="/prijzen">prijzen</a> of <a href="/contact">stuur ons een berichtje</a>.</p>{book}</section>}</main>
 <footer><div><h2>Casa Maëlys <em>del Sol</em></h2>{contact}</div><div className="links"><a href="/prijzen">Prijzen & huisregels</a><a href="/privacy">Privacybeleid</a><a href="/beheer">Beheer</a><a href="/?intro=1" data-replay="">Intro opnieuw bekijken</a><a className="maker" href="https://marleo.tech"><Sun/><img src="/marleo.svg" alt=""/><span>marleo<span className="gt">.tech</span></span></a></div></footer></>
 }

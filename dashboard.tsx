@@ -1,0 +1,115 @@
+import {useEffect,useRef,useState} from 'react'
+import {CalendarDays,Lock,Mail,Phone,Plus,RefreshCw,LogOut,X,Search} from 'lucide-react'
+import {short,today,nights} from './stay'
+type Row=Record<string,any>
+const titles:Record<string,string>={Nieuw:'Nieuwe aanvraag',Optie:'In optie',Vast:'Bevestigd',Blok:'Geblokkeerd',Afgewezen:'Afgewezen',Geannuleerd:'Geannuleerd'}
+const held=(r:Row)=>['Vast','Blok','Optie'].includes(r.status)
+const closed=(r:Row)=>['Geannuleerd','Afgewezen'].includes(r.status)
+const past=(r:Row)=>closed(r)||r.end<today()
+const money=(n:number)=>n.toLocaleString('nl-BE',{style:'currency',currency:'EUR'})
+const iso=(d:Date)=>d.toISOString().slice(0,10)
+const shift=(day:string,n:number)=>iso(new Date(Date.parse(day)+n*86400000))
+function unpack(row:Row){
+ const info=JSON.parse(row.info)
+ const block=!!info.block||row.status==='Blok'||(!info.n&&info.name==='Handmatig geblokkeerd')
+ return {...info,...row,block,status:block&&row.status==='Vast'?'Blok':row.status,before:row.status,previous:row.info}
+}
+function Editor({row,close,save,busy,error}:any){
+ const ref=useRef<HTMLDialogElement>(null)
+ const [v,V]=useState<Row>(row)
+ useEffect(()=>{ref.current?.showModal()},[])
+ function field(label:string,k:string,type='text',extra:any={}){
+ const props={value:v[k]??'',onChange:(e:any)=>V({...v,[k]:e.target.value}),...extra}
+ return <label>{label}{type==='area'?<textarea {...props}/>:<input type={type} {...props}/>}</label>
+ }
+ const states=v.block?['Blok','Geannuleerd']:['Nieuw','Optie','Vast','Afgewezen','Geannuleerd']
+ const debt=v.total!==''&&v.total!=null?Number(v.total)-Number(v.paid||0):null
+ return <dialog ref={ref} className="editBooking" onCancel={e=>{e.preventDefault();if(!busy)close()}} aria-label="Verblijf beheren">
+ <form onSubmit={e=>{e.preventDefault();save({...v,action:v.id?'update':'create',total:v.total==null||v.total===''?null:Number(v.total),paid:v.paid==null||v.paid===''?null:Number(v.paid)})}}>
+ <div className="dashLine"><h2>{v.block?'Periode blokkeren':v.id?'Verblijf beheren':'Boeking toevoegen'}</h2><button type="button" disabled={busy} onClick={close} aria-label="Sluiten"><X/></button></div>
+ {v.created&&<span>Ontvangen op {new Date(v.created).toLocaleString('nl-BE',{timeZone:'Europe/Madrid'})}</span>}
+ {v.msg&&<blockquote>{v.msg}</blockquote>}
+ {v.id&&!v.block&&<div className="dashLine">{row.email&&<a href={'mailto:'+row.email+'?subject='+encodeURIComponent('Casa Maëlys del Sol · '+short(row.start)+' – '+short(row.end))}><Mail size={17}/> E-mail gast</a>}{row.phone&&<a href={'tel:'+row.phone.replace(/[^+0-9]/g,'')}><Phone size={17}/> Bel gast</a>}</div>}
+ <label>Status<select value={v.status} onChange={e=>V({...v,status:e.target.value})}>{states.map(k=><option key={k} value={k}>{titles[k]}</option>)}</select></label>
+ <div className="dashHint">{held(v)?'Deze nachten zijn na opslaan bezet op de website.':'Deze aanvraag houdt geen nachten bezet.'} {v.status==='Optie'&&'Een optie blijft staan tot je ze zelf wijzigt.'}</div>
+ <div className="dashPair">{field('Aankomst','start','date',{required:true})}{field('Vertrek','end','date',{required:true,min:v.start?shift(v.start,1):undefined})}</div>
+ {!v.block&&<>{field('Naam gast','name','text',{required:true,maxLength:100})}<div className="dashPair">{field('E-mailadres','email','email',{maxLength:200})}{field('Telefoon','phone','tel',{maxLength:40})}</div>
+ <label>Gasten<select value={v.n} onChange={e=>V({...v,n:e.target.value})}>{[1,2,3,4].map(n=><option key={n}>{n}</option>)}</select></label>
+ <div className="dashPair">{field('Totaal excl. waarborg (€)','total','number',{step:0.01,min:0,max:1000000})}{field('Al ontvangen (€)','paid','number',{step:0.01,min:0,max:1000000})}</div>
+ <div className="dashHint">{debt!==null&&(debt<0?'Ontvangen bedrag is hoger dan het totaal. ':'Nog te betalen: '+money(debt)+' ')}Handmatige registratie. Er wordt geen betaling uitgevoerd.</div></>}
+ {field('Interne notitie','note','area',{maxLength:1500,rows:2})}
+ {error&&<div role="alert">{error}</div>}
+ <button className="cta" disabled={busy||(debt!==null&&debt<0)}>{busy?'Even geduld…':v.id?'Wijzigingen opslaan':v.block?'Periode blokkeren':'Boeking opslaan'}</button>
+ <div className="dashHint">De kalender wordt bijgewerkt. Je stuurt zelf een bericht naar de gast.</div>
+ {v.id&&past(row)&&<button type="button" className="discard" disabled={busy} onClick={()=>confirm('Deze registratie en alle bijbehorende gegevens definitief verwijderen?')&&save({...row,action:'delete'})}>Definitief verwijderen</button>}
+ </form></dialog>
+}
+export default function Dashboard(){
+ const [token,T]=useState(''),[rows,R]=useState<Row[]>([]),[ready,A]=useState(false),[busy,B]=useState(false),[notice,N]=useState(''),[error,F]=useState(''),[edit,E]=useState<Row|null>(null),[filter,G]=useState('Actief'),[query,Q]=useState(''),[date,D]=useState(''),[month,M]=useState(today().slice(0,7)),[sync,Y]=useState('')
+ const seq=useRef(0)
+ function logout(){seq.current++;T('');A(false);R([]);E(null);B(false);F('');N('');Q('');D('');G('Actief')}
+ async function refresh(code=token){
+ const id=++seq.current
+ try{
+ const r=await fetch('/api?beheer',{headers:{authorization:code},cache:'no-store'})
+ if(id!==seq.current)return
+ if(r.status===403){logout();N('Ongeldige beheercode. Probeer opnieuw.');return}
+ if(!r.ok)throw Error()
+ const list=(await r.json()).map(unpack)
+ if(id!==seq.current)return
+ R(list);T(code);A(true);Y(new Date().toLocaleTimeString('nl-BE'));N(x=>x.startsWith('Niet bijgewerkt')||x.startsWith('Ongeldige')?'':x)
+ }catch{if(id===seq.current)N('Niet bijgewerkt. Controleer je verbinding en probeer opnieuw.')}
+ }
+ useEffect(()=>{if(!token)return
+ const reload=()=>{if(!document.hidden)refresh()}
+ const timer=setInterval(reload,20000)
+ window.addEventListener('focus',reload)
+ return()=>{clearInterval(timer);window.removeEventListener('focus',reload)}
+ },[token])
+ function open(r:Row){F('');E(r)}
+ function add(block=false){const start=date||today();open({block,start,end:shift(start,block?1:7),status:block?'Blok':'Vast',n:'2'})}
+ async function save(data:Row){
+ B(true);F('')
+ try{
+ const r=await fetch('/api',{method:'POST',headers:{authorization:token,'Content-Type':'application/json'},body:JSON.stringify(data)})
+ if(r.status===403){logout();return}
+ if(!r.ok){F(r.status===409?'Deze nachten zijn al bezet. Controleer de kalender.':r.status===412?'Ondertussen gewijzigd. Sluit en open de boeking opnieuw.':'Controleer de datums, gastgegevens en bedragen.');await refresh();return}
+ E(null);Q('');D('');G(past(data)?'Archief':'Actief');M(data.start.slice(0,7));N(data.action==='delete'?'Registratie verwijderd.':'Opgeslagen. De kalender is bijgewerkt.');await refresh()
+ }catch{F('Geen verbinding. Controleer het overzicht voor je opnieuw opslaat.')}finally{B(false)}
+ }
+ if(!ready)return <div className="owner"><form className="loginBox" onSubmit={async e=>{e.preventDefault();B(true);await refresh(String(new FormData(e.currentTarget).get('code')).trim());B(false)}}><small><Lock size={16}/> Privé · Casa Maëlys</small><h1>Boekingsbeheer</h1><label>Beheercode<input name="code" type="password" autoComplete="current-password" required/></label><button className="cta" disabled={busy}>{busy?'Even geduld…':'Aanmelden'}</button><div role="status">{notice}</div></form></div>
+ const now=today(),first=new Date(month+'-01T00:00Z')
+ const change=(n:number)=>{M(iso(new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+n,1))).slice(0,7));D('')}
+ const active=rows.filter(x=>!past(x))
+ const arrival=active.filter(r=>r.status==='Vast'&&r.start>=now).sort((a,b)=>a.start.localeCompare(b.start))[0]
+ const types=[['Nieuw','Aanvragen'],['Optie','In optie'],['Vast','Boekingen'],['Blok','Geblokkeerd']]
+ const on=(r:Row,d:string)=>r.start<=d&&d<r.end
+ const filtered=rows.filter(r=>(date?!closed(r)&&(on(r,date)||r.end===date):filter==='Archief'?past(r):!past(r)&&(filter==='Actief'||filter===r.status))&&[r.name,r.email,r.phone,r.start,r.end,r.note].join(' ').toLowerCase().includes(query.trim().toLowerCase())).sort((a,b)=>filter==='Archief'?b.start.localeCompare(a.start):Number(b.status==='Nieuw')-Number(a.status==='Nieuw')||a.start.localeCompare(b.start))
+ const choose=(k:string)=>{D('');G(k);Q('')}
+ return <div className="owner">
+ <div className="dashLine"><div><small>Casa Maëlys del Sol</small><h1>Boekingsbeheer</h1></div><div className="util"><button onClick={()=>refresh()}><RefreshCw size={17}/>Vernieuwen</button><button onClick={logout}><LogOut size={17}/>Afmelden</button></div></div>
+ <div className="dashLine"><span>Bijgewerkt om {sync}</span><div className="util"><button className="cta" onClick={()=>add()}><Plus size={18}/>Boeking toevoegen</button><button onClick={()=>add(true)}><Lock size={16}/>Blokkeren</button></div></div>
+ {notice&&<p role="status">{notice}</p>}
+ <div className="metrics">{types.map(([k,label])=><button key={k} aria-pressed={!date&&filter===k} onClick={()=>choose(k)}><strong>{active.filter(x=>x.status===k).length}</strong>{label}</button>)}</div>
+ <div className="workspace"><div><div className="planner">
+ <div className="dashLine"><button onClick={()=>change(-1)}>Vorige</button><b>{first.toLocaleDateString('nl-BE',{month:'long',year:'numeric',timeZone:'UTC'})}</b><button onClick={()=>change(1)}>Volgende</button></div>
+ <div className="monthGrid">{'Ma Di Wo Do Vr Za Zo'.split(' ').map(s=><span key={s}>{s}</span>)}{Array.from({length:31},(_,i)=>{
+ const d=shift(month+'-01',i);if(!d.startsWith(month))return null
+ const entries=rows.filter(r=>!closed(r)&&on(r,d)),state=entries.find(held)?.status||entries[0]?.status||''
+ return <button key={d} data-state={state} aria-label={short(d)+' '+(titles[state]||'Vrij')} aria-pressed={date===d} aria-current={d===now?'date':undefined} style={{gridColumnStart:i?undefined:(first.getUTCDay()+6)%7+1}} onClick={()=>{D(date===d?'':d);Q('');G('Actief');if(date!==d&&innerWidth<800)document.querySelector('.inbox')?.scrollIntoView({block:'start'})}}>{i+1}</button>
+ })}</div>
+ <div className="dashKey">{types.map(([k,label])=><span key={k} data-state={k}>{label}</span>)}</div>
+ <p>Kies een dag om de verblijven te zien. Alleen aanvragen in het geel laten de nachten vrij.</p>
+ <button className="under" onClick={()=>{M(now.slice(0,7));choose('Actief')}}>Naar deze maand</button>
+ </div>{arrival&&<button className="arrival" onClick={()=>open(arrival)}><CalendarDays/>Volgende aankomst<br/>{short(arrival.start)} · {arrival.name}</button>}</div>
+ <div className="inbox"><div className="dashLine"><h2>{date?short(date):filter==='Actief'?'Alle verblijven':filter==='Archief'?'Archief':titles[filter]}</h2><div className="util"><button onClick={()=>choose('Actief')}>Alle actieve</button><button onClick={()=>choose('Archief')}>Archief</button></div></div>
+ <label className="lookup"><Search size={18}/><input aria-label="Zoek in boekingen" type="search" placeholder="Zoek op naam, e-mail of telefoon" value={query} onChange={e=>Q(e.target.value)}/></label>
+ {date&&<div className="dashLine"><button onClick={()=>add()}>Boek vanaf deze dag</button><button onClick={()=>add(true)}>Blokkeer deze dag</button></div>}
+ {!filtered.length&&<p className="empty">{rows.length?'Geen resultaten voor deze selectie.':'Nog geen boekingen. Nieuwe aanvragen van de website verschijnen hier automatisch.'}</p>}
+ {filtered.map(r=><button className="booking" key={r.id} onClick={()=>open(r)}>
+ <span className="badge" data-state={r.status}>{titles[r.status]}</span><b>{r.name}</b>
+ <span>{short(r.start)} – {short(r.end)}</span><span>{nights(r.start,r.end)} {nights(r.start,r.end)===1?'nacht':'nachten'}{!r.block&&' · '+r.n+(r.n==='1'?' gast':' gasten')}</span>
+ {r.total!=null&&<span>Openstaand: {money(r.total-(r.paid||0))}</span>}
+ {r.msg&&<span className="excerpt">{r.msg}</span>}<u>Bekijken en wijzigen</u></button>)}</div></div>
+ {edit&&<Editor row={edit} close={()=>E(null)} busy={busy} save={save} error={error}/>}</div>
+}
