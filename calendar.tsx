@@ -1,3 +1,5 @@
+import TripCost from './tripcost'
+import {minimum} from './pricing.js'
 import Arrival from './arrival'
 import {cfg,preview,paint,read} from './content'
 'use client'
@@ -14,7 +16,7 @@ export default function Calendar({admin}:{admin:boolean}){
  set(await r.json());R(true);N(x=>/^(Vul|Kalender niet bereikbaar)/.test(x)?'':x)}catch{N('Kalender niet bereikbaar. Probeer opnieuw.')}
  }
  useEffect(()=>{const q=new URLSearchParams(location.search),s=q.get('start')||'',e=q.get('end')||''
- if(valid(s)&&s>=today){M(s.slice(0,7));S(s);if(e>s&&valid(e))E(e)}
+ if(valid(s)&&s>=today){M(s.slice(0,7));S(s);if(e>s&&valid(e)&&nights(s,e)>=minimum)E(e)}
  if(['1','2','3','4'].includes(q.get('n')||''))C(q.get('n')!)
  load();const t=setInterval(load,30000);return()=>clearInterval(t)},[key])
  async function send(action:string,data={}){
@@ -36,7 +38,7 @@ export default function Calendar({admin}:{admin:boolean}){
  },[ready])
  const conflict=start&&end&&clash(rows,start,end)
  const length=end?nights(start,end):0
- if(done)return <section className="receipt" role="status"><small>Aanvraag ontvangen</small><h2>Bedankt voor je aanvraag!</h2><p>{short(start)} – {short(end)} · {count} {count==='1'?'gast':'gasten'}</p><p>We nemen per e-mail contact met je op. Je verblijf ligt vast zodra we je voorschot ontvangen hebben.</p><Arrival/><a className="under" href="/">Terug naar de startpagina</a></section>
+ if(done)return <section className="receipt" role="status"><small>Aanvraag ontvangen</small><h2>Bedankt voor je aanvraag!</h2><p>{short(start)} – {short(end)} · {count} {count==='1'?'gast':'gasten'}</p><p>We nemen per e-mail contact met je op. Je verblijf ligt vast zodra we je voorschot ontvangen hebben.</p><TripCost start={start} end={end}/><Arrival/><a className="under" href="/">Terug naar de startpagina</a></section>
  return <><p role="status">{notice}</p>{!ready?admin?<form onSubmit={e=>{e.preventDefault();N('');const v=String(new FormData(e.currentTarget).get('code')).trim();if(v===key)load();else K(v)}}><label>Beheercode <input name="code" type="password" required/></label> <button className="cta">Aanmelden</button></form>:<p>{notice?'':'Kalender laden…'}</p>:<><div className="split reservation"><div><h2>{admin?'Periode blokkeren':'1. Je reisdata'}</h2><Dates rows={rows} start={start} end={end} S={S} E={E} month={month} M={M} clear={()=>N('')}/>
 <p className="fine">Een groene dag kun je aanvragen. Je mag vertrekken op de eerste dag van een bezette periode.</p>
 {!admin&&<div className="counter"><b>Aantal gasten</b><Guests n={count} change={C}/></div>}</div>
@@ -44,11 +46,11 @@ export default function Calendar({admin}:{admin:boolean}){
 <h2>{admin?'Je selectie':'2. Je aanvraag'}</h2>
 {!admin&&<button type="button" className="editStay" onClick={()=>document.querySelector('.reservation')?.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})}>Reisdata of gasten wijzigen</button>}<div className="recap"><div>Aankomst<b>{short(start)}</b></div><div>Vertrek<b>{short(end)}</b></div></div>
 <p role="status">{conflict?'Deze periode is bezet. Kies nieuwe data.':end?length+(length===1?' nacht':' nachten')+(admin?'':' · '+count+(count==='1'?' gast':' gasten')):start?'Kies nog je vertrekdag.':'Kies eerst je aankomstdag.'}</p>
-{!admin&&<><label>Volledige naam<input name="name" autoComplete="name" placeholder="Voor- en achternaam" required maxLength={100}/></label>
+{!admin&&<>{end&&<TripCost start={start} end={end} blocked={conflict}/>}<label>Volledige naam<input name="name" autoComplete="name" placeholder="Voor- en achternaam" required maxLength={100}/></label>
 <label>E-mailadres<input type="email" name="email" autoComplete="email" placeholder="naam@voorbeeld.be" required maxLength={200}/></label>
 <label>Vraag of opmerking (optioneel)<textarea rows={2} name="msg" maxLength={800}/></label>
 <p className="fine"><a href="/prijzen" target="_blank" rel="noopener">Weekprijzen {cfg.year}</a> · Andere jaren op aanvraag. Waarborg €{cfg.bond}. De eindschoonmaak (€{cfg.clean}) betaal je apart ter plaatse aan de sleutelbeheerder (keyholder). <a href="/privacy" target="_blank" rel="noopener">Privacy</a></p></>}
-<button className="cta" disabled={busy||!start||!end||!!conflict}>{busy?'Even geduld…':admin?'Blokkeer periode':'Verstuur aanvraag'}</button>
+<button className="cta" disabled={busy||!start||!end||length<minimum||!!conflict}>{busy?'Even geduld…':admin?'Blokkeer periode':'Verstuur aanvraag'}</button>
 {!admin&&<p className="fine">Je betaalt nu niets. Je reservatie is definitief na ontvangst van het voorschot.</p>}<div role="status">{notice}</div></form></div>
 {admin&&<><h2>Aanvragen en verblijven</h2><p>Bevestig na ontvangst van het voorschot. Mail de gast zelf over je beslissing.</p>{!rows.length&&'Nog geen aanvragen.'}{rows.map(r=>{const a=JSON.parse(r.info);return <article key={r.id}><b>{r.status} · {fmt(r.start)} – {fmt(r.end)}</b><p>{a.name} {a.n&&' · '+a.n+' gasten'} · {new Date(r.created).toLocaleString('nl-BE')}</p><a href={'mailto:'+a.email}>{a.email}</a><p>{a.msg}</p>{r.status==='Nieuw'&&<button className="cta" disabled={busy} onClick={()=>send('accept',{id:r.id})}>Bevestig</button>} <button style={{borderRadius:8,padding:12,textDecoration:"underline"}} disabled={busy} onClick={()=>confirm('Verwijderen en eventuele blokkering opheffen?')&&send('delete',{id:r.id})}>Verwijder</button></article>})}</>}</>}</>
 }

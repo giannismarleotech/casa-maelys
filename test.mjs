@@ -13,13 +13,14 @@ assert.equal((await login({username:'invalid@example.org',code:'test'})).status,
 assert.equal((await login({code:'bad'})).status,403)
 sessionCookie=(await login({code:'test'})).headers.get('set-cookie').split(';')[0]
 const call=async(body,adm=false,path='')=>onRequest({env,request:new Request('https://localhost/api'+path,{method:body?'POST':'GET',headers:{cookie:adm?sessionCookie:'','content-type':'application/json'},body:JSON.stringify(body)})})
-const a={action:'request',name:'Test',email:'qa@example.com',msg:'',n:'2',start:'2028-01-21',end:'2028-01-26'}
+const a={action:'request',name:'Test',email:'qa@example.com',msg:'',n:'2',start:'2028-01-15',end:'2028-01-26'}
 const get=async()=>await (await call(undefined,true,'?beheer')).json()
 const pub=async()=>await (await call()).json()
 const post=async(body,adm=true,status=200)=>assert.equal((await call(body,adm)).status,status)
 const update=(r,status)=>({...a,id:r.id,action:'update',status,previous:r.info,before:r.status,paid:135,total:450})
 assert.equal((await call(undefined,false,'?beheer')).status,403)
 await post({...a,n:'6'},false,400)
+await post({...a,end:'2028-01-24'},false,400)
 await post(a,false)
 assert.deepEqual(await pub(),[])
 let [r]=await get()
@@ -75,7 +76,7 @@ env.BREVO_API_KEY='local-test'
 await tick(env)
 assert.equal((await m(saveCfg)).status,200)
 assert.equal((await m(saveCfg)).status,409)
-const request={...a,start:'2031-07-12',end:'2031-07-19'}
+const request={...a,start:'2031-07-12',end:'2031-07-23'}
 await post(request,false)
 await tick(env)
 await tick(env)
@@ -96,8 +97,8 @@ assert.deepEqual(planned(config,{...sample,status:'Vast'},'2027-06-12'),[3])
 assert.deepEqual(planned(config,{...sample,status:'Vast',paid:915},'2027-06-12'),[])
 assert.deepEqual(planned(config,{...sample,status:'Geannuleerd'},'2027-07-11'),[])
 assert(!htmlMail(renderMail(config,0,{...sample,name:'<img onerror=bad>'})).includes('<img onerror'))
-await tick(env,new Date('2031-07-20T09:00:00Z'))
-await tick(env,new Date('2031-07-20T09:00:00Z'))
+await tick(env,new Date('2031-07-24T09:00:00Z'))
+await tick(env,new Date('2031-07-24T09:00:00Z'))
 assert.equal(sent.length,4)
 console.log('Mail tests passed')
 
@@ -130,3 +131,14 @@ assert.equal((await login(reset)).status,410)
 assert.equal((await login({code:'test'})).status,403)
 assert.equal((await login({code:reset.password})).status,200)
 console.log('Recovery tests passed')
+import {quote,departure,minimum} from './pricing.js'
+const cfg={year:2026,rates:[450,525,700,825]}
+assert.equal(departure('2026-12-27'),'2027-01-07')
+assert.equal(quote('2026-07-01','2026-07-11',cfg),null)
+assert.equal(quote('2026-07-01','2026-07-12',cfg).total,1296.43)
+assert.equal(quote('2026-06-24','2026-07-08',cfg).total,1525)
+assert.equal(quote('2026-12-27','2027-01-10',cfg).total,900)
+assert.equal(quote('2027-02-01','2027-02-15',cfg).reference,true)
+assert.equal(quote('2028-01-01','2028-01-15',cfg).total,null)
+assert.equal(quote('2026-03-22','2026-04-02',cfg).total,717.86)
+console.log('Stay and rate tests passed')

@@ -1,3 +1,4 @@
+import {minimum,duration} from '../pricing.js'
 import {session,active} from '../sessions.js'
 import {mailApi} from '../maildb.js'
 export async function onRequest({request:req,env}){
@@ -64,7 +65,7 @@ if(editing){
 }
 const valid=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\d$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().startsWith(s)
 const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'})
-if(!valid(start)||!valid(end)||start>=end||(guest&&start<today))return reply(false,400)
+if(!valid(start)||!valid(end)||start>=end||(guest&&(start<today||duration(start,end)<minimum)))return reply(false,400)
 const status=guest?'Nieuw':data.status
 if(!['Nieuw','Vast','Optie','Blok','Afgewezen','Geannuleerd'].includes(status))return reply(false,400)
 const clean=(s,max)=>typeof s==='string'?s.trim().slice(0,max):''

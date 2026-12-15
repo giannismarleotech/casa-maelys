@@ -1,0 +1,16 @@
+import {cfg} from './content'
+import {departure,minimum,quote} from './pricing.js'
+const euro=(x:number)=>x.toLocaleString('nl-BE',{style:'currency',currency:'EUR'})
+export default function TripCost({start,end,blocked=false}:any){
+ if(!start)return <div className="tripCost" role="status">Vanaf {minimum} nachten. Kies je aankomst voor een prijsindicatie.</div>
+ if(blocked)return <div className="tripCost" role="status">Deze periode is niet vrij. Kies een andere aankomstdag.</div>
+ const q=quote(start,end||departure(start),cfg)
+ if(!q)return <div className="tripCost" role="status">Kies een verblijf van minstens {minimum} nachten.</div>
+ return <div className="tripCost" role="status">
+ <div className="costLine"><b>{end&&!q.reference?'Geschatte huur':'Voorbeeldhuur'} · {q.count} nachten</b><strong>{q.total==null?'Op aanvraag':euro(q.total)}</strong></div>
+ {q.reference&&<div>Voorbeeld op basis van de weekprijzen van {cfg.year}. Het tarief voor {cfg.year+1} is nog op aanvraag.</div>}
+ {q.total==null?<div>Voor deze reisperiode bevestigen we de prijs persoonlijk.</div>:<details><summary>Hoe is dit berekend?</summary>
+ {q.lines.map(l=><div key={l.season}>{l.season} · {l.n} {l.n===1?'nacht':'nachten'} × ({euro(l.rate)} / 7)</div>)}
+ <div>Per appartement. We ronden het totaal af op centen en bevestigen de prijs per mail.</div></details>}
+ <div className="extras">Eindschoonmaak {euro(cfg.clean)} ter plaatse aan de keyholder · Waarborg {euro(cfg.bond)} apart</div></div>
+}
