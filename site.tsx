@@ -33,7 +33,7 @@ function Inventory(){
 const groups=[
  ['Ruime keuken',['Kookplaat, oven en microgolfoven','Koelkast en vaatwasser','Koffiemachine en broodrooster','Keukengerei en eettafel voor vier']],
  ['Wonen en slapen',['2 tv’s en gratis wifi','Airco in elke slaapkamer en in de woonkamer','Een tweepersoonsbed en twee aparte bedden','Een eigen terras bij elke slaapkamer']],
- ['Badkamer en huishouden',['Twee badkamers, waarvan één met inloopdouche','Haardroger','Wasmachine, strijkplank en strijkijzer','Stofzuiger en marktkarretje']],
+ ['Badkamer en huishouden',['Twee badkamers, elk met een douchebak','Haardroger','Wasmachine, strijkplank en strijkijzer','Stofzuiger en marktkarretje']],
  ['Voor de kleintjes',['Babybed','Babystoel','Babybad']],
  ['Terrassen en berging',['Drie terrassen met loungehoek, eettafel en ligstoelen','Ruime privéberging voor koffers en strandspullen','Ondergrondse privéparkeerplaats 75']],
  ['Op het domein',['Drie zwembaden','Padelplein en petanquebanen','Padelrackets en petanqueballen in de berging','Gezelschapsspelletjes in de tv-kast','Speeltuin en wandelpaden door de tuinen']]
