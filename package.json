@@ -1,7 +1,7 @@
 {
   "type": "module",
   "scripts": {
-    "build": "node photos.mjs && esbuild main.tsx --bundle --minify --jsx=automatic --outfile=public/app.js"
+    "build": "node photos.mjs && esbuild main.tsx --bundle --minify --jsx=automatic --outfile=public/app.js && node version-assets.mjs"
   },
   "dependencies": {
     "react": "19.2.6",
