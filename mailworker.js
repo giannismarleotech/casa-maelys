@@ -11,6 +11,7 @@ export function planned(config,b,today){
 }
 export async function tick(env,now=new Date(),instant=false){
  const db=env.DB
+ env={DB:db,BREVO_API_KEY:env.BREVO_API_KEY?.trim().replace(/^["']|["']$/g,'').trim()}
  await db.prepare('UPDATE casa_letters SET heartbeat=unixepoch(),connected=? WHERE id=1').bind(env.BREVO_API_KEY?1:0).run()
  if(!env.BREVO_API_KEY)return
  await sendReset(env).catch(()=>console.error("Herstelmail mislukt"))
@@ -54,7 +55,12 @@ export async function tick(env,now=new Date(),instant=false){
  try{
  const r=await fetch('https://api.brevo.com/v3/smtp/email',{method:'POST',headers:{'api-key':env.BREVO_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({sender:{name:'Casa Maëlys del Sol',email:sender},to:[{email:recipient}],replyTo:{email:sender},subject,textContent:body,htmlContent:htmlMail({subject,body})}),signal:AbortSignal.timeout(12000)})
  if(r.ok)await done('Verzonden','Door Brevo aanvaard')
- else await done('Mislukt','Brevo HTTP '+r.status+' · controleer afzender en account.')
+ else {
+ const error=await r.json().catch(()=>({}))
+ const message=String(error?.message||'')
+ const reason=/unrecogni[sz]ed ip|ip address|authori[sz]ed ip/i.test(message)?'Brevo blokkeert het uitgaande IP-adres.':/key not found|invalid api key|api key not found/i.test(message)?'Brevo herkent de API-sleutel niet.':/permission|scope/i.test(message)?'Onvoldoende verzendrechten.':/sender/i.test(message)?'Controleer de afzender.':r.status===401?'Authenticatie geweigerd. Controleer de API-sleutel.':'Controleer het Brevo-account.'
+ await done('Mislukt','Brevo HTTP '+r.status+' · '+reason)
+ }
  }catch{await done('Onzeker','Controleer de verzendstatus bij Brevo.')}
  }
 }
