@@ -17,19 +17,32 @@ return <><p className="lead">Weekprijzen voor 2026 per appartement, voor maximaa
 <article><Zap/> Extra elektriciteit kost €0,50 per kWh boven het inbegrepen verbruik.</article><article><KeyRound/> Je reservatie is definitief zodra we het voorschot ontvangen.</article><article><ShieldCheck/> Na controle krijg je de waarborg binnen enkele dagen terug als alles in orde is achtergelaten.</article></>
 }
 const trips=[
- ['Villamartín Plaza','Eten & drinken','Te voet vanaf de casa','Laat de auto in de garage en wandel naar het plein voor een aperitief. Kijk eerst even rond op de verschillende verdiepingen voor je een terras kiest.','Villamartín Plaza',42,Utensils],
- ['La Zenia','Strand','Zandstrand · Cala Bosque','Neem een parasol en een koelbox mee voor een ochtend op het strand. Zoek op de lokale wegwijzers naar Cala Bosque, de Spaanse naam van dit strand.','Playa Cala Bosque La Zenia',46,Shell],
+ ['Villamartín Plaza','Eten & drinken','Te voet vanaf de casa','Van een kop koffie op een zonnig terras tot tapas in de late uurtjes. Op het plein vind je restaurants en bars, geregeld met livemuziek.','Villamartín Plaza',42,Utensils],
+ ['La Zenia','Strand','Cala Bosque · circa 4 km','Neem een parasol en een koelbox mee voor een ochtend op het strand. Zoek op de lokale wegwijzers naar Cala Bosque, de Spaanse naam van dit strand.','Playa Cala Bosque La Zenia',46,Shell],
  ['Cabo Roig','Wandelen','Haven en kustpad','Begin aan de jachthaven en wandel een stukje langs de rotskust. Keer terug wanneer je wilt. Draag stevige schoenen en neem water mee.','Puerto Deportivo Cabo Roig',48,Footprints],
  ['Cala Capitán','Strand','Tussen La Zenia en Cabo Roig','Liever een tweede strand ontdekken? Neem een handdoek mee naar de baai van Cala Capitán en combineer je strandbezoek met een wandeling in Cabo Roig.','Playa Cala Capitán',0,Shell],
- ['Golf Villamartín','Golf','Starttijd vooraf regelen','Speel een ronde op de baan in Villamartín. Vraag de club vooraf naar de greenfee en de mogelijkheden om clubs te huren.','Campo de Golf Villamartín',0,Flag],
- ['Zenia Boulevard','Winkelen','Winkels en terrassen','Combineer een paar uur winkelen met een lunch op het plein. Controleer voor vertrek de openingstijden, zeker op zon- en feestdagen.','Centro Comercial Zenia Boulevard',0,ShoppingBag]
+ ['Golf Villamartín','Golf','Op circa 500 meter van de casa','Speel een ronde op de baan in Villamartín. Vraag de club vooraf naar de greenfee en de mogelijkheden om clubs te huren.','Campo de Golf Villamartín',0,Flag],
+ ['Zenia Boulevard','Winkelen','Ongeveer 10 minuten rijden','Combineer een paar uur winkelen met een lunch op het plein. Controleer voor vertrek de openingstijden, zeker op zon- en feestdagen.','Centro Comercial Zenia Boulevard',0,ShoppingBag],
+ ['Torrevieja','Stad','Minder dan een halfuur rijden','Wandel langs de jachthaven en de boulevard, struin langs de avondkraampjes en kies een restaurant aan het water. Op vrijdag kun je er ook naar de weekmarkt.','Puerto de Torrevieja',0,MapPin]
 ] as const
-const directions=(x:string)=>'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(x+', Orihuela Costa, Spanje')+(x==='Villamartín Plaza'?'&travelmode=walking':'')
+const directions=(x:string)=>'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(x+(x==='Puerto de Torrevieja'?', Alicante, Spanje':', Orihuela Costa, Spanje'))+(x==='Villamartín Plaza'?'&travelmode=walking':'')
+const markets=[
+ ['Woensdag','San Miguel de Salinas','Mercadillo semanal, Calle Juan XXIII, San Miguel de Salinas'],
+ ['Donderdag','Campoamor bij Cabo Roig','Mercadillo de Campoamor, Calle Fuego, Orihuela Costa'],
+ ['Vrijdag','Torrevieja','Mercadillo de Torrevieja, Avenida Delfines Viudes 1, Torrevieja'],
+ ['Zaterdag','Playa Flamenca / La Zenia','Mercadillo Playa Flamenca, Calle Nicolás de Bussi, Orihuela Costa'],
+ ['Zondag','El Raso · Lemon Tree Market','Lemon Tree Market, Camino del Raso, Guardamar del Segura']
+]
 export function Places(){
  const [filter,F]=useState('Alles')
  const found=trips.filter(t=>filter==='Alles'||t[1]===filter)
- return <><div className="coast"><Photo id={39} early/><div><small>Vanuit Villamartín</small><h2>Een dag aan de <em>Costa Blanca</em></h2><p>Ga ’s ochtends naar La Zenia, wandel na de lunch langs de kust bij Cabo Roig en sluit de dag af op Villamartín Plaza. Vanaf de casa kun je te voet naar het plein.</p><a className="under" href={directions('Valentino Golf Villamartín')}><MapPin size={18}/> Ligging van de casa</a></div></div>
+ return <><div className="coast"><Photo id={39} early/><div><small>Vanuit Villamartín</small><h2>Een dag aan de <em>Costa Blanca</em></h2><p>Met meer dan 300 zonnige dagen per jaar is er volop tijd voor het buitenleven. De zandstranden van Orihuela Costa liggen op zo’n 4 km van de casa. Ontdek de wandel- en fietsroutes in de buurt of strijk neer bij een beachclub.</p><a className="under" href={directions('Valentino Golf Villamartín')}><MapPin size={18}/> Ligging van de casa</a></div></div>
  <div className="filters areas" aria-label="Soort uitstap">{['Alles',...new Set(trips.map(t=>t[1]))].map(x=><button key={x} className={x===filter?'active':''} aria-pressed={x===filter} onClick={()=>F(x)}>{x}</button>)}</div>
  <div key={filter} className="excursions">{found.map(([name,cat,tip,copy,where,id,Icon])=><article key={name}>{id>0&&<Photo id={id}/>}<div><small><Icon size={20}/>{cat}</small><h2>{name}</h2><b>{tip}</b><p>{copy}</p><div className="routes"><a href={directions(where)} target="_blank" rel="noopener"><MapPin size={17}/>Route in Google Maps</a>{cat==='Winkelen'&&<a href="https://zeniaboulevard.es/" target="_blank" rel="noopener">Openingsuren</a>}{cat==='Golf'&&<a href="https://www.villamartingolfclub.com/home" target="_blank" rel="noopener">Golfclub</a>}</div></div></article>)}</div>
- <p className="fine">Google Maps berekent de route vanaf je huidige locatie. De kustfoto’s geven een indruk van de regio.</p></>
+ <p className="fine">De afstanden en rijtijden vanaf de casa zijn indicatief. Google Maps berekent de route vanaf je huidige locatie. De foto’s geven een indruk van de regio.</p>
+ <section className="weeklist"><small><ShoppingBag size={18}/> Op de markt</small><h2>De weekmarkten <em>in de buurt</em></h2>
+ <p>Haal vers fruit, groenten en olijven voor de lunch op het terras. Tussen de kramen vind je ook kleding, souvenirs en ambachtelijke lekkernijen. Voor een grote markt is El Raso op zondag een aanrader.</p>
+ {markets.map(([day,name,where])=><a key={day} href={'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(where+', Spanje')} target="_blank" rel="noopener noreferrer"><b>{day}</b><span>{name}</span><span><MapPin size={17}/>Route</span></a>)}
+ <p className="fine">Rond feestdagen kunnen marktdagen veranderen. Controleer voor vertrek de lokale aankondigingen.</p></section>
+ <section className="casaInfo"><div><small>Dagelijkse boodschappen</small><h2>Vers brood bij het ontbijt</h2><p>Op enkele minuten rijden vind je bakkerijen, Aldi, Lidl en andere supermarkten.</p></div><div><small>Bereikbaarheid</small><h2>Met het vliegtuig</h2><p>De casa is vlot bereikbaar vanaf de luchthavens van Alicante en Murcia. <a href="/contact">Neem contact op</a> als je vragen hebt over je aankomst.</p></div></section></>
 }
