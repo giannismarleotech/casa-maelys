@@ -51,6 +51,7 @@ function Editor({history,row,close,save,busy,error}:any){
  </form></dialog>
 }
 export default function Dashboard(){
+ const resetting=useRef(location.hash.startsWith('#reset='))
  const [mailId,MI]=useState('')
  const [view,V]=useState('Overzicht')
  const [token,T]=useState(''),[rows,R]=useState<Row[]>([]),[ready,A]=useState(false),[busy,B]=useState(false),[notice,N]=useState(''),[error,F]=useState(''),[edit,E]=useState<Row|null>(null),[filter,G]=useState('Actief'),[query,Q]=useState(''),[date,D]=useState(''),[month,M]=useState(today().slice(0,7)),[sync,Y]=useState('')
@@ -62,12 +63,12 @@ export default function Dashboard(){
  async function signout(){
  try{const r=await authenticate({logout:true});if(!r.ok)throw Error();logout()}catch{alert('Afmelden mislukt. Controleer je verbinding en probeer opnieuw.')}
  }
- async function enter(code:string){
+ async function enter(code:string,username:string){
  B(true);N('')
- try{const r=await authenticate({code});if(!r.ok){N(r.status===429?'Te veel pogingen. Probeer over 15 minuten opnieuw.':r.status===403?'De beheercode klopt niet. Probeer opnieuw.':'Aanmelden lukt momenteel niet.');return}await refresh(false)}
+ try{const r=await authenticate({code,username});if(!r.ok){N(r.status===429?'Te veel pogingen. Probeer over 15 minuten opnieuw.':r.status===403?'E-mailadres of wachtwoord klopt niet. Probeer opnieuw.':'Aanmelden lukt momenteel niet.');return}await refresh(false)}
  catch{N('Controleer je verbinding en probeer opnieuw.')}finally{B(false)}
  }
- useEffect(()=>{document.title='Beheer | Casa Maëlys del Sol';refresh(true)},[])
+ useEffect(()=>{document.title='Beheer | Casa Maëlys del Sol';if(!resetting.current)refresh(true)},[])
  async function refresh(silent=false){
  const id=++seq.current
  try{

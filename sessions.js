@@ -1,4 +1,5 @@
-export const sessions=[
+import {recover,derive,recoverySchema} from './recovery.js'
+export const sessions=[...recoverySchema,
  'CREATE TABLE IF NOT EXISTS casa_sessions(hash TEXT PRIMARY KEY, expires INTEGER NOT NULL)',
  'CREATE TABLE IF NOT EXISTS casa_limits(hash TEXT PRIMARY KEY, attempts INTEGER, expires INTEGER)'
 ]
@@ -22,18 +23,22 @@ export async function session(req,env,reply){
  if(cookie(req))await db.prepare('DELETE FROM casa_sessions WHERE hash=?').bind(await sha(cookie(req)+env.ADMIN_HASH)).run()
  return result('',0)
  }
+ if(data?.action==='forgot'||data?.action==='reset')return recover(data,env,reply)
  if(!env.ADMIN_HASH||typeof data?.code!=='string'||!data.code||data.code.length>256)return reply(false,403)
  const ip=await sha((req.headers.get('cf-connecting-ip')||'local')+env.ADMIN_HASH)
  await db.prepare('DELETE FROM casa_limits WHERE expires<=unixepoch()').run()
  const r=await db.prepare('INSERT INTO casa_limits VALUES(?,1,unixepoch()+900) ON CONFLICT(hash) DO UPDATE SET attempts=attempts+1 RETURNING attempts').bind(ip).first()
  if(r.attempts>8)return reply(false,429)
- const digest=await sha(data.code)
- let diff=digest.length^env.ADMIN_HASH.length
- for(let i=0;i<64;i++)diff|=digest.charCodeAt(i)^env.ADMIN_HASH.charCodeAt(i)
- if(diff)return reply(false,403)
+ const owner=await db.prepare('SELECT salt,digest FROM casa_access WHERE id=1').first()
+ const digest=owner.salt?await derive(data.code,owner.salt,env.ADMIN_HASH):await sha(data.code)
+ const expected=owner.digest||env.ADMIN_HASH
+ let diff=digest.length^expected.length
+ for(let i=0;i<64;i++)diff|=digest.charCodeAt(i)^expected.charCodeAt(i)
+ if(diff||typeof data.username!=="string"||data.username.trim().toLowerCase()!=="info@casamaelysdelsol.be")return reply(false,403)
  await db.prepare('DELETE FROM casa_limits WHERE hash=?').bind(ip).run()
  await db.prepare('DELETE FROM casa_sessions WHERE expires<=unixepoch()').run()
  const id=crypto.randomUUID()+crypto.randomUUID()
- await db.prepare('INSERT INTO casa_sessions VALUES(?,unixepoch()+28800)').bind(await sha(id+env.ADMIN_HASH)).run()
+ const created=await db.prepare('INSERT INTO casa_sessions SELECT ?,unixepoch()+28800 FROM casa_access WHERE id=1 AND digest IS ?').bind(await sha(id+env.ADMIN_HASH),owner.digest).run()
+ if(!created.meta.changes)return reply(false,403)
  return result(id,28800)
 }

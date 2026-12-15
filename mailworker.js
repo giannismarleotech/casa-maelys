@@ -1,3 +1,4 @@
+import {sendReset} from './recovery.js'
 import {sender,renderMail,htmlMail,sample} from './letters.js'
 import {eligible,getConfig,unpack} from './maildb.js'
 export function planned(config,b,today){
@@ -12,6 +13,7 @@ export async function tick(env,now=new Date()){
  const db=env.DB
  await db.prepare('UPDATE casa_letters SET heartbeat=unixepoch(),connected=? WHERE id=1').bind(env.BREVO_API_KEY?1:0).run()
  if(!env.BREVO_API_KEY)return
+ await sendReset(env).catch(()=>console.error("Herstelmail mislukt"))
  const {config}=await getConfig(db)
  const clock={timeZone:'Europe/Madrid'}
  const today=now.toLocaleDateString('sv-SE',clock)

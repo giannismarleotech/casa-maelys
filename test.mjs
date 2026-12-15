@@ -6,8 +6,9 @@ const db=new DatabaseSync(':memory:');db.exec(readFileSync('schema.sql','utf8'))
 const env={ADMIN_HASH:Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('test'))).toString('hex'),DB:{prepare:q=>({first:()=>db.prepare(q).get(),run:()=>db.prepare(q).run(),bind:(...args)=>({all:()=>({results:db.prepare(q).all(...args)}),run:()=>({meta:db.prepare(q).run(...args)}),first:()=>db.prepare(q).get(...args)}),all:()=>({results:db.prepare(q).all()})})}}
 import {sessions} from './sessions.js'
 for(const sql of sessions)db.exec(sql)
-const login=async data=>onRequest({env,request:new Request('https://localhost/api?session',{method:'POST',headers:{'content-type':'application/json',cookie:sessionCookie},body:JSON.stringify(data)})})
+const login=async data=>onRequest({env,request:new Request('https://localhost/api?session',{method:'POST',headers:{'content-type':'application/json',cookie:sessionCookie},body:JSON.stringify({username:"info@casamaelysdelsol.be",...data})})})
 let sessionCookie=''
+assert.equal((await login({username:'invalid@example.org',code:'test'})).status,403)
 assert.equal((await login({code:'bad'})).status,403)
 sessionCookie=(await login({code:'test'})).headers.get('set-cookie').split(';')[0]
 const call=async(body,adm=false,path='')=>onRequest({env,request:new Request('https://localhost/api'+path,{method:body?'POST':'GET',headers:{cookie:adm?sessionCookie:'','content-type':'application/json'},body:JSON.stringify(body)})})
@@ -102,3 +103,29 @@ console.log('Mail tests passed')
 await login({logout:true})
 assert.equal((await m()).status,403)
 console.log('Session tests passed')
+sessionCookie=(await login({code:'test'})).headers.get('set-cookie').split(';')[0]
+const version=(await (await m()).json()).version
+assert.equal((await m({action:'test',version,kind:1})).status,200)
+await tick(env)
+assert.equal(sent.at(-1).to[0].email,'info@casamaelysdelsol.be')
+assert(sent.at(-1).subject.startsWith('[TEST]'))
+globalThis.fetch=async()=>Response.json({}, {status:401})
+assert.equal((await m({action:'test',version,kind:4})).status,200)
+await tick(env)
+assert.equal(db.prepare('SELECT state FROM casa_outbox WHERE kind=4 AND manual=1').get().state,'Mislukt')
+for(let i=0;i<8;i++)assert.equal((await login({code:'bad'})).status,403)
+assert.equal((await login({code:'bad'})).status,429)
+console.log('Test address, failed delivery and login throttling passed')
+db.exec('DELETE FROM casa_limits')
+globalThis.fetch=async (url,opt)=>{sent.push(JSON.parse(opt.body));return Response.json({messageId:'demo'})}
+sessionCookie=(await login({code:'test'})).headers.get('set-cookie').split(';')[0]
+await login({action:'forgot'})
+await tick(env)
+assert.equal(sent.at(-1).to[0].email,'casamaelysdelsol@gmail.com')
+const reset={action:'reset',token:sent.at(-1).textContent.split('#reset=')[1].split('\n')[0],password:crypto.randomUUID()}
+assert.equal((await login(reset)).status,200)
+assert.equal((await m()).status,403)
+assert.equal((await login(reset)).status,410)
+assert.equal((await login({code:'test'})).status,403)
+assert.equal((await login({code:reset.password})).status,200)
+console.log('Recovery tests passed')
