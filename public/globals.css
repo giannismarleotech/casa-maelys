@@ -190,3 +190,7 @@ dialog.datepop{padding:28px 32px;width:min(94vw,495px);background:var(--paper);c
 .inventory dt{font:29px/1.15 Casa,Georgia,serif}
 .inventory dd{margin:8px 0 0;line-height:1.6}
 .contractCard .cta{height:auto;white-space:normal;max-width:100%;padding:13px 18px;line-height:1.35}
+.inventory dd ul{list-style:disc outside;margin:0;padding:0 0 0 1.15em}
+.inventory dd li{padding-left:.2em;margin:.32em 0}
+.inventory dd li::marker{color:#ac7122}
+@media(min-width:1050px){.inventory dl{grid-template-columns:repeat(3,minmax(0,1fr))}}
