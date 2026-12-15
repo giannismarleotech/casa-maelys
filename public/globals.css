@@ -146,3 +146,16 @@ dialog.datepop{padding:28px 32px;width:min(94vw,495px);background:var(--paper);c
  .rail .navscroll b{padding:2px 6px}
  .console .settings,.console .mailBanner{padding:14px}
 }
+.decisionBox,.priceHelp{display:grid;gap:10px;padding:16px;border:1px solid #c9ddd5;border-radius:14px;background:#f2f8f4;overflow-wrap:anywhere;line-height:1.45}
+.caseHead,.decide{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.caseHead:empty{display:none}.caseHead span{background:#ffedc7;color:#614615;padding:4px 10px;border-radius:16px;font-weight:bold}
+.console .decide button{flex:1 1 124px;padding:12px 8px;min-height:48px;color:#174e45;background:white;border:2px solid currentColor;border-radius:10px;font-size:15px;font-weight:700}
+.console .decide [data-choice=Afgewezen]{color:#684814}
+.console .decide [data-choice=Geannuleerd]{color:#943b2b}
+.console .decide button:is(:hover,[aria-pressed=true]){background:#165649;color:white;border-color:transparent}
+.console .decide [data-choice=Geannuleerd]:is(:hover,[aria-pressed=true]){background:#943b2b}
+.console .decide [data-choice=Afgewezen]:is(:hover,[aria-pressed=true]){background:#684814}
+.decisionBox small{font-size:14px}.priceHelp{background:#fff5df;border-color:#e6d7b4;gap:4px}
+.priceHelp button,.decisionBox .under{justify-self:start;min-height:40px}
+@media(max-width:520px){.decisionBox,.priceHelp{padding:12px}.console .decide button{flex-basis:100%}}
+.decisionBox .mailProof summary{cursor:pointer;font-weight:700;text-decoration:underline;padding:10px 0}.decisionBox .mailProof[open]{background:white;padding:12px;border-radius:10px}.decisionBox button.cta{width:100%;justify-content:center;white-space:normal}

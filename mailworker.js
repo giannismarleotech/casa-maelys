@@ -45,6 +45,7 @@ export async function tick(env,now=new Date(),instant=false){
  if(Date.now()/1000-job.created>86400){await done('Overgeslagen','Ouder dan 24 uur. Controleer handmatig.');continue}
  recipient=(test||k===8)?ownerInbox:b.email
  if(!test&&k===11&&recipient!==job.recipient){await done('Overgeslagen','Ontvanger gewijzigd.');continue}
+ if(k===2&&!test&&!job.manual&&await db.prepare("SELECT 1 FROM casa_outbox WHERE booking=? AND kind=2 AND manual=0 AND rowid>(SELECT rowid FROM casa_outbox WHERE id=?)").bind(job.booking,job.id).first()){await done('Overgeslagen','Er is een nieuwere bevestiging.');continue}
  const m=k===11&&!test?{subject:job.subject,body:job.body,missing:[]}:renderMail(current,k,b,today)
  if(!recipient||!/^\S+@\S+\.\S+$/.test(recipient)){await done('Onvolledig','E-mailadres ontbreekt.');continue}
  if(!test&&m.missing.length){await done('Onvolledig','Vul in: '+m.missing.join(', '));continue}

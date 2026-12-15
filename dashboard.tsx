@@ -1,5 +1,5 @@
-import {bookingRef} from './letters.js'
-import {halves} from './pricing.js'
+import {bookingRef,renderMail} from './letters.js'
+import {halves,estimate,standardRates} from './pricing.js'
 import {read} from './content'
 import Answer from './answer'
 import {useEffect,useRef,useState} from 'react'
@@ -9,7 +9,7 @@ import Studio from './studio'
 import {LayoutDashboard,Inbox,BookOpen,Wallet,Archive,PanelTop,Images,Tags,Sun,ExternalLink,CalendarDays,Lock,Mail,Phone,Plus,RefreshCw,LogOut,X,Search} from 'lucide-react'
 import {short,today,nights} from './stay'
 type Row=Record<string,any>
-const titles:Record<string,string>={Nieuw:'Nieuwe aanvraag',Optie:'In optie',Vast:'Bevestigd',Blok:'Geblokkeerd',Afgewezen:'Afgewezen',Geannuleerd:'Geannuleerd'}
+const titles:Record<string,string>={Nieuw:'Te bevestigen',Optie:'In optie',Vast:'Bevestigd',Blok:'Geblokkeerd',Afgewezen:'Afgewezen',Geannuleerd:'Geannuleerd'}
 const held=(r:Row)=>['Vast','Blok','Optie'].includes(r.status)
 const closed=(r:Row)=>['Geannuleerd','Afgewezen'].includes(r.status)
 const past=(r:Row)=>closed(r)||r.end<today()
@@ -21,37 +21,67 @@ function unpack(row:Row){
  const block=!!info.block||row.status==='Blok'||(!info.n&&info.name==='Handmatig geblokkeerd')
  return {...info,...row,block,status:block&&row.status==='Vast'?'Blok':row.status,before:row.status,previous:row.info}
 }
-function Editor({bond,history,row,close,save,busy,error}:any){
+function Editor({rates,history,row,close,save,busy,error}:any){
  const ref=useRef<HTMLDialogElement>(null)
- const [v,V]=useState<Row>({...row,deposit:row.deposit??bond})
+ const [draft,V]=useState<Row>(row.status==="Vast"&&row.id&&row.total!=null?{...row,autoPrice:false}:row)
+ const cost=estimate(draft.start,draft.end,rates)
+ const auto=draft.autoPrice??(draft.total==null)
+ const v:Row={...draft,autoPrice:auto,total:auto?cost?.total:draft.total,deposit:row.status==='Vast'&&row.start===draft.start&&row.end===draft.end&&row.deposit!=null?row.deposit:cost?.deposit}
+ const decisions:any={Vast:['Bevestigen','De data worden bezet. De gast krijgt de bevestiging met betaalgegevens.'],Afgewezen:['Niet bevestigen','De data blijven vrij. De gast krijgt een afwijzing.'],Geannuleerd:['Annuleren','De data komen vrij. De gast krijgt een annulering.'],Optie:['In optie zetten','De data worden tijdelijk bezet. De gast krijgt een optiemail.'],Nieuw:['Terug naar aanvraag','De data komen vrij.']}
+ const changed=row.status!==v.status||!row.id
+ const revised=v.status==='Vast'&&row.status==='Vast'&&row.id&&(row.start!==v.start||row.end!==v.end||Number(v.total)!==row.total||v.email!==row.email||v.deposit!==row.deposit)
+ const [proof,setProof]=useState('')
+ const [mailConfig,loadConfig]=useState<any>()
+ const kind=({Vast:2,Geannuleerd:10,Afgewezen:9,Optie:1} as Record<string,number>)[v.status]
+ const previewMail=mailConfig&&kind&&cost&&v.email&&(changed||revised)?renderMail(mailConfig,kind,{...v,paid:Number(v.paid||0),total:v.total==null||v.total===''?null:Number(v.total),clean:row.clean??rates.clean}):null
+ useEffect(()=>{if(!row.id||row.block)return
+ let alive=true
+ fetch('/api?mails&booking='+encodeURIComponent(row.id),{cache:'no-store'}).then(r=>r.json()).then(data=>{
+ if(!alive)return
+ loadConfig(data.config);const last=data.logs?.[0]
+ setProof(!data.config?.live?'Automatische mail staat uit':last?'Laatste mail · '+last.state+' · '+(last.reason||last.subject||'In verwerking'):'Nog geen mail verstuurd')
+ }).catch(()=>{if(alive)setProof('Mailstatus niet beschikbaar')})
+ return()=>{alive=false}
+ },[row.id])
  useEffect(()=>{ref.current?.showModal()},[])
  function field(label:string,k:string,type='text',extra:any={}){
- const props={value:v[k]??'',onChange:(e:any)=>V({...v,[k]:e.target.value}),...extra}
+ const props={value:v[k]??'',onChange:(e:any)=>V({...v,[k]:e.target.value,autoPrice:k==='total'?false:v.autoPrice}),...extra}
  return <label>{label}{type==='area'?<textarea {...props}/>:<input type={type} {...props}/>}</label>
  }
  const states=v.block?['Blok','Geannuleerd']:['Nieuw','Optie','Vast','Afgewezen','Geannuleerd']
  const debt=v.total!==''&&v.total!=null?Number(v.total)-Number(v.paid||0):null
  return <dialog ref={ref} className="editBooking" onCancel={e=>{e.preventDefault();if(!busy)close()}} aria-label="Verblijf beheren">
- <form onSubmit={e=>{e.preventDefault();save({...v,deposit:v.deposit==null||v.deposit===''?null:Number(v.deposit),action:v.id?'update':'create',total:v.total==null||v.total===''?null:Number(v.total),paid:v.paid==null||v.paid===''?null:Number(v.paid)})}}>
+ <form onSubmit={e=>{e.preventDefault();if(!v.block&&(changed||revised)&&!confirm((revised?'Aangepaste bevestiging versturen':decisions[v.status][0])+' voor '+v.name+'?\n'+short(v.start)+' – '+short(v.end)+(v.status==='Vast'?'\nHuur '+money(Number(v.total))+' · Waarborg '+money(v.deposit):'')+'\n'+(v.email?'Bij actieve mails naar '+v.email:'Geen gastmail zonder e-mailadres')))return;save({...v,deposit:v.deposit==null||v.deposit===''?null:Number(v.deposit),action:v.id?'update':'create',total:v.total==null||v.total===''?null:Number(v.total),paid:v.paid==null||v.paid===''?null:Number(v.paid)})}}>
  <div className="dashLine"><h2>{v.block?'Periode blokkeren':v.id?'Verblijf · '+bookingRef(v.id):'Boeking toevoegen'}</h2><button type="button" disabled={busy} onClick={close} aria-label="Sluiten"><X/></button></div>
+ {!v.block&&<section className="decisionBox">
+ <div className="caseHead"><b>{row.name||'Nieuwe boeking'}</b><span>{row.id?titles[row.status]:'Nog niet opgeslagen'}</span></div>
+ <div>{cost?.count||0} nachten · Huur {v.total!=null&&v.total!==''?money(Number(v.total)):'in te vullen'} · Waarborg {cost?money(v.deposit):'—'}</div>
+ <div className="decide" role="group" aria-label="Beslissing over het verblijf">{['Vast','Afgewezen','Geannuleerd'].filter(k=>!(k==='Afgewezen'&&row.status==='Vast')).map(k=><button type="button" key={k} data-choice={k} aria-pressed={v.status===k} onClick={()=>V({...v,status:k})}>{v.status===k?'✓ ':''}{decisions[k][0]}</button>)}</div>
+ <div className="caseHead">{row.status!=='Vast'&&<button type="button" className="under" onClick={()=>V({...v,status:'Optie'})}>In optie zetten</button>}{changed&&row.id&&<button type="button" className="under" onClick={()=>V({...v,status:row.status})}>Keuze wissen</button>}</div>
+ <div role="status">{changed||revised?<><b>{revised?'Gewijzigde bevestiging':decisions[v.status][0]} · </b>{decisions[v.status][1]}<br/>Controleer de bedragen en sla je keuze op.</>:v.status==='Nieuw'?'Kies hierboven wat je met de aanvraag wilt doen.':'De huidige status is opgeslagen.'}</div>
+ {previewMail&&<details className="mailProof"><summary>Bekijk de e-mail voor de gast</summary><p>{!mailConfig.live||!mailConfig.templates[kind].active?'Automatische mail staat uit':previewMail.missing.length?'Nog aan te vullen · '+previewMail.missing.join(', '):'Naar '+v.email}</p><b>{previewMail.subject}</b><p style={{whiteSpace:'pre-line'}}>{previewMail.body}</p></details>}
+ {row.id&&changed&&<button type="submit" className="cta" disabled={busy||(debt!==null&&debt<0)}>{decisions[v.status][0]} en opslaan</button>}
+ {proof&&<small>{proof}</small>}
+ </section>}
  {v.created&&<span>Ontvangen op {new Date(v.created).toLocaleString('nl-BE',{timeZone:'Europe/Madrid'})}</span>}
  {v.msg&&<blockquote>{v.msg}</blockquote>}
  {v.id&&!v.block&&<div className="dashLine">{row.email&&<a href={'mailto:'+row.email+'?subject='+encodeURIComponent('Casa Maëlys del Sol · '+short(row.start)+' – '+short(row.end))}><Mail size={17}/> Open mailprogramma</a>}{row.phone&&<a href={'tel:'+row.phone.replace(/[^+0-9]/g,'')}><Phone size={17}/> Bel gast</a>}</div>}
- {row.id&&row.email&&!row.block&&<Answer row={row} history={history}/>}
- <label>Status<select value={v.status} onChange={e=>V({...v,status:e.target.value})}>{states.map(k=><option key={k} value={k}>{titles[k]}</option>)}</select></label>
- <div className="dashHint">{held(v)?'Deze nachten zijn na opslaan bezet op de website.':'Deze aanvraag houdt geen nachten bezet.'} {v.status==='Optie'&&'Een optie blijft staan tot je ze zelf wijzigt.'}</div>
+
+ {v.block?<label>Status<select value={v.status} onChange={e=>V({...v,status:e.target.value})}>{states.map(k=><option key={k} value={k}>{titles[k]}</option>)}</select></label>:null}
  <div className="dashPair">{field('Aankomst','start','date',{required:true})}{field('Vertrek','end','date',{required:true,min:v.start?shift(v.start,1):undefined})}</div>
  {!v.block&&<>{field('Naam gast','name','text',{required:true,maxLength:100})}<div className="dashPair">{field('E-mailadres','email','email',{maxLength:200})}{field('Telefoon','phone','tel',{maxLength:40})}</div>
  <label>Gasten<select value={v.n} onChange={e=>V({...v,n:e.target.value})}>{[1,2,3,4].map(n=><option key={n}>{n}</option>)}</select></label>
- <div className="dashPair">{field('Huur excl. schoonmaak en waarborg (€)','total','number',{step:0.01,min:0,max:1000000})}{field('Huur ontvangen (€)','paid','number',{step:0.01,min:0,max:1000000})}</div>
- <div className="dashPair">{field('Terugbetaalbare waarborg (€)','deposit','number',{step:0.01,min:0,max:1000000,required:true})}<label>Waarborg<select value={v.bondState||'open'} onChange={e=>V({...v,bondState:e.target.value})}><option value="open">Nog te ontvangen</option><option value="paid">Ontvangen</option><option value="returned">Terugbetaald</option></select></label></div>
+ {cost&&<div className="priceHelp"><b>Standaardhuur · {money(cost.total)}</b> {cost.reference&&<span>Indicatie op basis van {rates.year}. Controleer het tarief.</span>}<span>{auto?'Pas de huur hieronder aan om korting te geven.':Number(v.total)<cost.total?'Korting · '+money(cost.total-Number(v.total)):'Handmatige huurprijs'}</span>{!auto&&<button type="button" className="under" onClick={()=>V({...v,autoPrice:true})}>Standaardprijs herstellen</button>}</div>}
+ <div className="dashPair">{field('Huur excl. schoonmaak en waarborg (€)','total','number',{required:v.status==='Vast',step:0.01,min:0,max:1000000})}{field('Huur ontvangen (€)','paid','number',{step:0.01,min:0,max:1000000})}</div>
+ <div className="dashPair">{field('Terugbetaalbare waarborg (€)','deposit','number',{readOnly:true,step:0.01,min:0,max:1000000,required:true})}<label>Waarborg<select value={v.bondState||'open'} onChange={e=>V({...v,bondState:e.target.value})}><option value="open">Nog te ontvangen</option><option value="paid">Ontvangen</option><option value="returned">Terugbetaald</option></select></label></div>
  <div className="dashHint">Vul alleen de ontvangen huur in bij Huur ontvangen. Bij Bevestigd krijgt de gast meteen de bevestiging met betaalgegevens. Markeer de waarborg pas na ontvangst.</div>
  {v.status==='Vast'&&<div className="bondNotice" role="status">{!v.email?'Geen e-mailadres ingevuld. Er kan geen mail vertrekken.':v.total==null||v.total===''?'Vul de volledige huur in voor de boekingsmail.':v.bondState==='paid'?'Waarborg ontvangen':v.bondState==='returned'?'Waarborg terugbetaald':'Waarborg open · afzonderlijk te betalen'}</div>}
  {v.id&&<button type="button" className="under" onClick={()=>history(row.id)}>E-mailgeschiedenis bekijken</button>}
  <div className="dashHint">{debt!==null&&(debt<0?'Ontvangen bedrag is hoger dan het totaal. ':'Nog te betalen: '+money(debt)+' ')}Handmatige registratie. Er wordt geen betaling uitgevoerd.</div></>}
+ {row.id&&row.email&&!row.block&&<Answer row={row} history={history}/>}
  {field('Interne notitie','note','area',{maxLength:1500,rows:2})}
  {error&&<div role="alert">{error}</div>}
- <button className="cta" disabled={busy||(debt!==null&&debt<0)}>{busy?'Even geduld…':v.id?'Wijzigingen opslaan':v.block?'Periode blokkeren':'Boeking opslaan'}</button>
+ <button className="cta" disabled={busy||(debt!==null&&debt<0)}>{busy?'Even geduld…':!v.block&&revised?'Opslaan en opnieuw bevestigen':!v.block&&changed?decisions[v.status][0]+' en opslaan':v.id?'Wijzigingen opslaan':v.block?'Periode blokkeren':'Boeking opslaan'}</button>
  <div className="dashHint">Bij actieve boekingsmails krijgen gasten ook bericht als je afwijst of annuleert. Interne notities blijven privé.</div>
  {v.id&&past(row)&&<button type="button" className="discard" disabled={busy} onClick={()=>confirm('Deze registratie en alle bijbehorende gegevens definitief verwijderen?')&&save({...row,action:'delete'})}>Definitief verwijderen</button>}
  </form></dialog>
@@ -60,10 +90,10 @@ export default function Dashboard(){
  const [menu,toggleMenu]=useState(false)
  const resetting=useRef(location.hash.startsWith('#reset='))
  const [mailId,MI]=useState('')
- const [bond,setBond]=useState(300)
+ const [rates,setRates]=useState(standardRates)
  const [view,V]=useState('Overzicht')
  const [token,T]=useState(''),[rows,R]=useState<Row[]>([]),[ready,A]=useState(false),[busy,B]=useState(false),[notice,N]=useState(''),[error,F]=useState(''),[edit,E]=useState<Row|null>(null),[filter,G]=useState('Actief'),[query,Q]=useState(''),[date,D]=useState(''),[month,M]=useState(today().slice(0,7)),[sync,Y]=useState('')
- useEffect(()=>{if(ready)read().then(r=>setBond(r.settings.bond)).catch(()=>{})},[ready])
+ useEffect(()=>{if(ready)read().then(r=>setRates(r.settings)).catch(()=>N('Tarieven niet geladen. Vernieuw de pagina.'))},[ready,view])
  const seq=useRef(0)
  function logout(){seq.current++;V('Overzicht');MI('');T('');A(false);R([]);E(null);B(false);F('');N('');Q('');D('');G('Actief')}
  async function authenticate(data:any){
@@ -157,9 +187,9 @@ export default function Dashboard(){
  {(view==='Betalingen'?paymentRows:filtered).map(r=><button className="booking" key={r.id} onClick={()=>open(r)}>
  <span className="badge" data-state={r.status}>{titles[r.status]}</span><b>{r.name}{!r.block&&<small style={{display:"block"}}>{bookingRef(r.id)}</small>}</b>
  <span>{short(r.start)} – {short(r.end)}</span><span>{nights(r.start,r.end)} {nights(r.start,r.end)===1?'nacht':'nachten'}{!r.block&&' · '+r.n+(r.n==='1'?' gast':' gasten')}</span>
- {!r.block&&r.deposit!=null&&<span>Waarborg {money(r.deposit)} · {r.bondState==='paid'?'ontvangen':r.bondState==='returned'?'terugbetaald':'open'}</span>}{r.total!=null&&<span>Huur {money(r.total)} · Ontvangen {money(r.paid||0)} · Openstaand: {money(r.total-(r.paid||0))}</span>}
- {r.msg&&<span className="excerpt">{r.msg}</span>}<u>Bekijken en wijzigen</u></button>)}</div></div>
+ {!r.block&&<span>Waarborg {money(r.deposit??estimate(r.start,r.end,rates)?.deposit??0)} · {r.bondState==='paid'?'ontvangen':r.bondState==='returned'?'terugbetaald':'open'}</span>}{!r.block&&r.total==null&&<span>Standaardhuur {money(estimate(r.start,r.end,rates)?.total??0)}</span>}{r.total!=null&&<span>Huur {money(r.total)} · Ontvangen {money(r.paid||0)} · Openstaand: {money(r.total-(r.paid||0))}</span>}
+ {r.msg&&<span className="excerpt">{r.msg}</span>}<u>{r.status==='Nieuw'?'Aanvraag beoordelen':r.status==='Vast'?'Betaling bekijken of annuleren':'Bekijken en wijzigen'}</u></button>)}</div></div>
  </>}
- {edit&&<Editor bond={bond} history={(id:string)=>{E(null);MI(id);V('E-mails')}} row={edit} close={()=>E(null)} busy={busy} save={save} error={error}/>}</div></div>
+ {edit&&<Editor rates={rates} history={(id:string)=>{E(null);MI(id);V('E-mails')}} row={edit} close={()=>E(null)} busy={busy} save={save} error={error}/>}</div></div>
 }
 

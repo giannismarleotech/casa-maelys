@@ -1,4 +1,5 @@
-export const defaults={rates:[450,525,700,825],year:2026,clean:90,bond:300,kwh:120,extra:0.5,tel:'+32 468 59 96 97',email:'Casamaelysdelsol@gmail.com',fb:'https://www.facebook.com/profile.php?id=61591450533141',map:'https://www.google.com/maps/search/?api=1&query=Valentino+Golf+Villamartin+Orihuela+Costa+Spain',slides:[61,63,50,14,39],copy:{} as Record<string,string>,photos:{} as Record<string,number>}
+import {standardRates} from './pricing.js'
+export const defaults={...standardRates,kwh:120,extra:0.5,tel:'+32 468 59 96 97',email:'Casamaelysdelsol@gmail.com',fb:'https://www.facebook.com/profile.php?id=61591450533141',map:'https://www.google.com/maps/search/?api=1&query=Valentino+Golf+Villamartin+Orihuela+Costa+Spain',slides:[61,63,50,14,39],copy:{} as Record<string,string>,photos:{} as Record<string,number>}
 export const cfg=structuredClone(defaults)
 export const preview=parent!==window&&location.search==='?studio'
 export async function read(){

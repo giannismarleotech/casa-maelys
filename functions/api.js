@@ -1,5 +1,5 @@
 import {dispatch} from '../dispatch.js'
-import {minimum,duration} from '../pricing.js'
+import {minimum,duration,estimate,standardRates} from '../pricing.js'
 import {session,active} from '../sessions.js'
 import {mailApi} from '../maildb.js'
 export async function onRequest(ctx){
@@ -28,7 +28,7 @@ if(new URL(req.url).searchParams.has('website')){
  const link=(x,re)=>typeof x==='string'&&x.length<1000&&re.test(x)
  const pic=n=>[3,4,6,7,8,9,10,11,13,14,19,20,24,26,30,36,37,39,40,42,43,44,46,48,49,50,51,52,58,59,61,63,67].includes(n)
  const dict=(o,fn)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.entries(o).every(fn)
- if(!s||typeof body.version!=='string'||!Number.isInteger(s.year)||s.year<2025||s.year>2100||!Array.isArray(s.rates)||s.rates.length!==4||!s.rates.every(x=>amount(x)&&x>0)||![s.clean,s.bond,s.extra,s.kwh].every(amount)||
+ if(!s||typeof body.version!=='string'||!Number.isInteger(s.year)||s.year<2025||s.year>2100||!Array.isArray(s.rates)||s.rates.length!==4||!s.rates.every(x=>amount(x)&&x>0)||![s.clean,s.bond,s.longBond??500,s.extra,s.kwh].every(amount)||
  !link(s.tel,/^\+[0-9 ]{7,22}$/)||!link(s.email,/^[^\s@?&#]+@[^\s@?&#]+\.[^\s@?&#]+$/)||
  !link(s.fb,/^https:\/\/(www\.)?facebook\.com\//)||!link(s.map,/^https:\/\/((www\.|maps\.)?google\.(com|be|es)|maps\.app\.goo\.gl)\//)||
  !Array.isArray(s.slides)||s.slides.length!==5||!s.slides.every(pic)||!dict(s.photos,([k,v])=>/^\w*\|\d+$/.test(k)&&pic(v))||
@@ -77,10 +77,26 @@ const block=!guest&&(status==='Blok'||(data.block===true&&status==='Geannuleerd'
 const name=block?'Privé geblokkeerd':clean(data.name,100),email=block?'':clean(data.email,200),n=block?'':data.n
 if(!block&&(!name||!['1','2','3','4'].includes(n)||(guest&&!email)||(email&&!/^[^\s@?&#]+@[^\s@?&#]+\.[^\s@?&#]+$/.test(email))))return reply(false,400)
 const info={name,email,n,msg:clean(data.msg,800),revision:crypto.randomUUID()}
+let cost=null
+if(!block){
+ const exists=await db().prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='casa_site'").first()
+ const site=exists&&await db().prepare('SELECT settings FROM casa_site WHERE id=1').first()
+ const settings=site?JSON.parse(site.settings):standardRates
+ cost=estimate(start,end,settings)
+ if(!cost)return reply(false,400)
+ info.deposit=cost.deposit
+ info.clean=settings.clean
+ if(guest){info.total=cost.total;info.autoPrice=true}
+}
 if(!guest){
  const amount=x=>x===''||x==null?null:typeof x==='number'&&Number.isFinite(x)&&x>=0&&x<=1000000?Math.round(x*100)/100:NaN
  const total=amount(data.total),paid=amount(data.paid)
- const deposit=amount(data.deposit)
+ const locked=old?.status==='Vast'&&start===old.start&&end===old.end?JSON.parse(old.info):null
+ const deposit=block?null:locked?.deposit??cost.deposit
+ if(locked?.clean!=null)info.clean=locked.clean
+ if(!block&&status==='Vast'&&email&&total==null)return reply(false,400)
+ if(!block&&data.autoPrice===true&&total!==cost.total)return reply(false,412)
+ info.autoPrice=!block&&data.autoPrice===true
  if(Number.isNaN(deposit)||Number.isNaN(total)||Number.isNaN(paid)||(total!==null&&paid>total))return reply(false,400)
  Object.assign(info,{block,phone:clean(data.phone,40),note:clean(data.note,1500),total,paid,deposit,bondState:['paid','returned'].includes(data.bondState)?data.bondState:'open'})
 }

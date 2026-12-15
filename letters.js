@@ -18,9 +18,9 @@ const bodies=[
 'We bevestigen de annulering van je verblijf van {aankomst} tot {vertrek}. Heb je een vraag over de verdere afhandeling? Antwoord gerust op deze mail.',
 '{antwoord}'
 ]
-export const initial={live:false,details:{betaling:'',adres:'',parking:'Ondergrondse privéparking, plaats 75.',sleutels:'',wifi:'',uitchecken:''},templates:subjects.map((subject,i)=>({subject,body:i===8?bodies[i]:'Dag {naam},\n\n'+bodies[i]+(i<=5?'\n\nDe eindschoonmaak van €90 betaal je apart ter plaatse aan de sleutelbeheerder (keyholder).':'')+'\n\nZonnige groeten,\nCasa Maëlys del Sol',active:true,days:[0,0,0,30,7,1,1,1,0,0,0,0][i]}))}
+export const initial={live:false,details:{betaling:'',adres:'',parking:'Ondergrondse privéparking, plaats 75.',sleutels:'',wifi:'',uitchecken:''},templates:subjects.map((subject,i)=>({subject,body:i===8?bodies[i]:'Dag {naam},\n\n'+bodies[i]+(i<=5?'\n\nDe eindschoonmaak van {schoonmaak} betaal je apart ter plaatse aan de sleutelbeheerder (keyholder).':'')+'\n\nZonnige groeten,\nCasa Maëlys del Sol',active:true,days:[0,0,0,30,7,1,1,1,0,0,0,0][i]}))}
 export const sample={name:'Lotte',n:'2',start:'2027-07-12',end:'2027-07-26',antwoord:"Hier komt je persoonlijke antwoord.",total:1650,paid:0,deposit:300,email:'voorbeeld@example.org'}
-export const tokens=['borgstatus','betaaltermijn','overschrijving','antwoord','naam','gasten','aankomst','vertrek','email','totaal','waarborg','voorschot','betaald','saldo','dashboard',...Object.keys(initial.details)]
+export const tokens=['schoonmaak','borgstatus','betaaltermijn','overschrijving','antwoord','naam','gasten','aankomst','vertrek','email','totaal','waarborg','voorschot','betaald','saldo','dashboard',...Object.keys(initial.details)]
 export const bookingRef=id=>'CMS-'+id.replaceAll('-','').slice(0,12).toUpperCase()
 export function renderMail(config,i,r,today=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'})){
  const format=x=>x==null?'':new Intl.NumberFormat('nl-BE',{style:'currency',currency:'EUR'}).format(x)
@@ -31,7 +31,7 @@ export function renderMail(config,i,r,today=new Date().toLocaleDateString('sv-SE
  const borgstatus=r.deposit==null?'':openBond?'Betaal nu de waarborg van '+format(r.deposit)+'. Je krijgt die na controle terug als alles in orde is. De waarborg staat los van de huur.':r.bondState==='returned'?'Waarborg terugbetaald: '+format(r.deposit):'Waarborg ontvangen: '+format(r.deposit)
  const betaaltermijn=outstanding?(deadline<=today?'Betaal het openstaande huurbedrag meteen.':'Betaal de resterende huur uiterlijk op '+date(deadline)+'.'):openBond?'De huur is volledig betaald.':'De huur en waarborg zijn in orde.'
  const overschrijving=outstanding||openBond?config.details.betaling:'Je hoeft niets meer over te schrijven.'
- const values={...config.details,borgstatus,betaaltermijn,overschrijving,antwoord:r.antwoord,naam:r.name,gasten:r.n+(r.n==='1'?' gast':' gasten'),aankomst:date(r.start),vertrek:date(r.end),email:r.email,totaal:format(r.total),waarborg:format(r.deposit),voorschot:format(r.deposit),betaald:format(r.paid||0),saldo:format(r.total==null?null:r.total-(r.paid||0)),dashboard:home+'/beheer'}
+ const values={...config.details,schoonmaak:format(r.clean??90),borgstatus,betaaltermijn,overschrijving,antwoord:r.antwoord,naam:r.name,gasten:r.n+(r.n==='1'?' gast':' gasten'),aankomst:date(r.start),vertrek:date(r.end),email:r.email,totaal:format(r.total),waarborg:format(r.deposit),voorschot:format(r.deposit),betaald:format(r.paid||0),saldo:format(r.total==null?null:r.total-(r.paid||0)),dashboard:home+'/beheer'}
  const missing=new Set()
  const replace=s=>s.replace(/\{([^{}]*)\}/g,(m,k)=>{if(!tokens.includes(k)||!values[k]?.trim()){missing.add(k);return m}return String(values[k])})
  const t=config.templates[i],subject=replace(t.subject).replace(/[\r\n]/g,' '),body=replace(t.body)

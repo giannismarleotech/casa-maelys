@@ -4,7 +4,7 @@ import {labels} from './photo'
 import {Monitor,Smartphone,Upload,Undo2} from 'lucide-react'
 const pages={'':'Home',appartement:'Appartement',fotos:'Foto’s',omgeving:'Omgeving',prijzen:'Prijzen',beschikbaarheid:'Beschikbaarheid',contact:'Contact',privacy:'Privacy'}
 const rates=['Laagseizoen · november – maart','Tussenseizoen · april, mei en oktober','Hoogseizoen · juni en september','Schoolvakanties · juli en augustus']
-const fields={year:'Prijsjaar',clean:'Eindschoonmaak (€)',bond:'Waarborg (€)',kwh:'Inbegrepen kWh per week',extra:'Extra per kWh (€)',tel:'Telefoon en WhatsApp (+landcode)',email:'E-mail',fb:'Facebook-link',map:'Google Maps-link'}
+const fields={year:'Prijsjaar',clean:'Eindschoonmaak (€)',bond:'Waarborg t.e.m. 28 nachten (€)',longBond:'Waarborg vanaf 29 nachten (€)',kwh:'Inbegrepen kWh per week',extra:'Extra per kWh (€)',tel:'Telefoon en WhatsApp (+landcode)',email:'E-mail',fb:'Facebook-link',map:'Google Maps-link'}
 export default function Studio({token,mode}:any){
  const [saved,S]=useState<any>(),[draft,D]=useState<any>(),[msg,N]=useState(''),[busy,B]=useState(false),[page,P]=useState(''),[mobile,M]=useState(false),[items,I]=useState<Map<string,Text[]>>(new Map()),[key,K]=useState(''),[slot,H]=useState(''),[rev,R]=useState(0)
  const frame=useRef<HTMLIFrameElement>(null)
