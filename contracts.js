@@ -75,18 +75,31 @@ function checked(g){
  return count>=6&&length>.1
 }
 const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}
-function pdf(bytes,ref){return new Response(bytes,{headers:{...headers,'Content-Type':'application/pdf','Content-Disposition':'attachment; filename="Contract-'+ref+'.pdf"'}})}
+function pdf(bytes,ref,inline=false){return new Response(bytes,{headers:{...headers,'Content-Type':'application/pdf','Content-Disposition':(inline?'inline':'attachment')+'; filename="Contract-'+ref+'.pdf"'}})}
+export async function verifiedDocument(db,id,code){
+ const r=await db.prepare('SELECT * FROM casa_contracts WHERE booking=? AND code=?').bind(id,code).first()
+ if(!r)return null
+ const bytes=Uint8Array.from(atob(r.file),c=>c.charCodeAt(0))
+ if(await sha(bytes)!==r.digest)throw Error('Documentcontrole mislukt')
+ return bytes
+}
 export async function contracts(ctx,admin,reply){
  const {request:req,env}=ctx,db=env.DB,u=new URL(req.url)
  if(req.method==='GET'){
  if(!await admin())return reply(false,403)
  const id=u.searchParams.get('booking'),code=u.searchParams.get('code')
+ const inline=u.searchParams.get('inline')==='1'
+ if(!id)return reply(false,400)
+ if(u.searchParams.has('draft')){
+ const row=await db.prepare("SELECT info FROM bookings WHERE id=? AND status='Vast'").bind(id).first()
+ const info=row&&JSON.parse(row.info)
+ if(!info?.agreement||info.signedAt||info.agreement.code!==u.searchParams.get('draft'))return reply(false,404)
+ return pdf(contractPDF(info.agreement),bookingRef(id)+'-ongetekend',inline)
+ }
  if(code){
- const r=await db.prepare('SELECT * FROM casa_contracts WHERE booking=? AND code=?').bind(id,code).first()
- if(!r)return reply(false,404)
- const bytes=Uint8Array.from(atob(r.file),c=>c.charCodeAt(0))
- if(await sha(bytes)!==r.digest)return reply(false,500)
- return pdf(bytes,bookingRef(id))
+ const bytes=await verifiedDocument(db,id,code)
+ if(!bytes)return reply(false,404)
+ return pdf(bytes,bookingRef(id)+'-'+code.slice(0,8),inline)
  }
  return reply((await db.prepare('SELECT signed,code FROM casa_contracts WHERE booking=? ORDER BY rowid DESC').bind(id).all()).results)
  }

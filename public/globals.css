@@ -203,3 +203,24 @@ dialog.datepop{padding:28px 32px;width:min(94vw,495px);background:var(--paper);c
 .guestbook button{margin-top:14px}
 .guestbook details[open]{background:#faf4e5;padding:0 16px 16px}
 .guestbook li{margin-bottom:10px}
+.docIndex{color:#153f42;margin-block:22px}
+.docIndex>p{max-width:70ch;line-height:1.55}
+.docIndex label{display:grid;gap:7px;max-width:550px}
+.docIndex input{width:100%;min-width:0;padding:13px;border:1px solid #b1c7c3;border-radius:10px;font:inherit;background:white;color:inherit}
+.docFilters,.docButtons{display:flex;flex-wrap:wrap;gap:8px}
+.docFilters{margin:16px 0 24px}
+.docFilters button,.docButtons a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:9px 14px;border:1px solid #adc6bf;background:white;color:#15494a;border-radius:22px;font:600 15px/1.3 system-ui;text-decoration:none}
+.docFilters button[aria-pressed=true],.docButtons a:first-child{background:#15494a;color:white;border-color:#15494a}
+.docFilters button:hover,.docButtons a:hover{box-shadow:0 0 0 2px #c79c52}
+.docGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr));gap:16px;align-items:start}
+.docGrid article{display:grid;gap:14px;min-width:0;padding:clamp(14px,2vw,24px);background:#fffefa;border:1px solid #d5dfd9;border-radius:18px;overflow-wrap:anywhere}
+.docGrid article h2{margin:8px 0;font:32px/1.14 Casa,Georgia,serif}
+.docGrid article .under{justify-self:start}
+.docPaper,.docHistory{grid-column:1/-1;min-width:0;color:#153f42}
+.docPaper{display:grid;gap:7px;padding:14px;background:#e6f4eb;border-radius:12px;border-left:4px solid #31735f;overflow-wrap:anywhere}
+.docPaper.pending{background:#fff5da;border-color:#c79138}
+.docPaper b{font-size:18px}
+.docHistory summary{cursor:pointer;padding:12px 0;text-decoration:underline}
+.docHistory .docPaper{margin-top:8px}
+.docButtons{margin-top:6px}
+@media(max-width:520px){.docButtons a{width:100%}.docFilters button{font-size:14px}}

@@ -50,7 +50,11 @@ const occupied="status IN ('Vast','Optie','Blok')"
 if(req.method==='GET'){
  if(new URL(req.url).searchParams.has('beheer')){
  if(!await admin())return reply([],403)
- return reply((await db().prepare('SELECT * FROM bookings ORDER BY created DESC').all()).results)
+ const rows=(await db().prepare('SELECT * FROM bookings ORDER BY created DESC').all()).results
+ const docs=(await db().prepare('SELECT booking,code,signed FROM casa_contracts ORDER BY rowid DESC').all()).results
+ const byId=new Map(rows.map(row=>[row.id,{...row,documents:[]}]))
+ for(const {booking,code,signed} of docs)byId.get(booking)?.documents.push({code,signed})
+ return reply([...byId.values()])
  }
  return reply((await db().prepare("SELECT start,end FROM bookings WHERE "+occupied+" ORDER BY start").all()).results)
 }

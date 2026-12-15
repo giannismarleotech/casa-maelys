@@ -1,3 +1,4 @@
+import Records,{Documents} from './records'
 import IncomeView from './income-view'
 import {income,paymentGroup} from './income.js'
 import {bookingRef,renderMail} from './letters.js'
@@ -8,7 +9,7 @@ import {useEffect,useRef,useState} from 'react'
 import Mailbox from './mailbox'
 import Login from './login'
 import Studio from './studio'
-import {LayoutDashboard,Inbox,BookOpen,Wallet,Archive,PanelTop,Images,Tags,Sun,ExternalLink,CalendarDays,Lock,Mail,Phone,Plus,RefreshCw,LogOut,X,Search} from 'lucide-react'
+import {FileText,LayoutDashboard,Inbox,BookOpen,Wallet,Archive,PanelTop,Images,Tags,Sun,ExternalLink,CalendarDays,Lock,Mail,Phone,Plus,RefreshCw,LogOut,X,Search} from 'lucide-react'
 import {short,today,nights} from './stay'
 type Row=Record<string,any>
 const titles:Record<string,string>={Nieuw:'Te bevestigen',Optie:'In optie',Vast:'Bevestigd',Blok:'Geblokkeerd',Afgewezen:'Afgewezen',Geannuleerd:'Geannuleerd'}
@@ -43,10 +44,7 @@ function Editor({rates,history,row,close,save,busy,error}:any){
  const receivedNow=v.bondState==='paid'&&(!row.bondState||row.bondState==='open')
  const revised=v.status==='Vast'&&row.status==='Vast'&&row.id&&(receivedNow||row.start!==v.start||row.end!==v.end||Number(v.total)!==row.total||v.name!==row.name||(v.phone||"")!==(row.phone||"")||Number(v.n)!==Number(row.n)||v.email!==row.email||v.deposit!==row.deposit)
  const [proof,setProof]=useState('')
- const [files,filesSet]=useState<any[]>([])
- useEffect(()=>{if(!row.id||row.block)return
- fetch('/api?contract&booking='+row.id,{cache:'no-store'}).then(r=>r.json()).then(list=>{if(Array.isArray(list))filesSet(list)}).catch(()=>setProof('Contracten niet geladen. Open de boeking opnieuw.'))
- },[row.id])
+
  const [mailConfig,loadConfig]=useState<any>()
  const kind=({Vast:2,Geannuleerd:10,Afgewezen:9,Optie:1} as Record<string,number>)[v.status]
  const previewMail=mailConfig&&kind&&cost&&v.email&&(changed||revised)?renderMail(mailConfig,kind,{...v,paid:Number(v.paid||0),total:v.total==null||v.total===''?null:Number(v.total),clean:row.clean??rates.clean}):null
@@ -69,6 +67,7 @@ function Editor({rates,history,row,close,save,busy,error}:any){
  return <dialog ref={ref} className="editBooking" onCancel={e=>{e.preventDefault();if(!busy)close()}} aria-label="Verblijf beheren">
  <form onSubmit={e=>{e.preventDefault();if(!v.block&&(changed||revised)&&!confirm((revised?(receivedNow?'Ontvangst waarborg registreren':'Aangepaste bevestiging versturen'):decisions[v.status][0])+' voor '+v.name+'?\n'+short(v.start)+' – '+short(v.end)+(v.status==='Vast'?'\nHuur '+money(Number(v.total))+' · Waarborg '+money(v.deposit):'')+'\n'+(v.email?'Bij actieve mails naar '+v.email:'Geen gastmail zonder e-mailadres')))return;save({...v,deposit:v.deposit==null||v.deposit===''?null:Number(v.deposit),action:v.id?'update':'create',total:v.total==null||v.total===''?null:Number(v.total),paid:v.paid==null||v.paid===''?null:Number(v.paid)})}}>
  <div className="dashLine"><h2>{own?'Eigen verblijf':v.block?'Periode blokkeren':v.id?'Verblijf · '+bookingRef(v.id):'Boeking toevoegen'}</h2><button type="button" disabled={busy} onClick={close} aria-label="Sluiten"><X/></button></div>
+ {row.id&&<Documents row={row}/>}
  {!row.block&&<section className="stayOptions"><b>Voor wie is dit verblijf?</b>
  <div role="group" aria-label="Soort verblijf">{[['guest','Gast'],['friends','Vrienden'],['own','Eigen verblijf']].filter(([type])=>!row.id||type!=='own').map(([type,title])=><button type="button" key={type} aria-pressed={(draft.stayType||'guest')===type} onClick={()=>selectStay(type)}>{title}</button>)}</div>
  {friends&&<><label><input type="checkbox" checked={waived} disabled={bondLocked} onChange={e=>V({...draft,waiveBond:e.target.checked,bondState:'open'})}/>Geen waarborg vragen</label><span>{bondLocked?'Er is al een waarborg geregistreerd.':"Pas de huur gerust aan. Vul 0 in voor een gratis verblijf. De eindschoonmaak blijft apart."}</span></>}
@@ -90,7 +89,7 @@ function Editor({rates,history,row,close,save,busy,error}:any){
  <span>{row.signedAt?'Ondertekend op '+row.signedAt:row.agreement?'Nog niet ondertekend':row.status==='Vast'&&row.id?'Geen digitaal contract gekoppeld':'Wordt bij goedkeuring naar de gast gestuurd.'}</span>
  {v.status==='Vast'&&<span>{waived?'Geen waarborg nodig':v.bondState==='paid'?'Waarborg ontvangen':v.bondState==='returned'?'Waarborg terugbetaald':'Waarborg nog te ontvangen'}</span>}
  {row.agreement&&row.status==='Vast'&&<strong>{row.signedAt&&(!row.deposit||['paid','returned'].includes(row.bondState))?'Reservatie definitief':'Reservatie in afwachting'}</strong>}
- {files.map((f:any)=><a key={f.code} href={'/api?contract&booking='+row.id+'&code='+f.code} download>{f.code===row.agreement?.code?'Ondertekende PDF':'Eerdere versie'} · {f.signed}</a>)}
+
  {row.id&&row.status==='Vast'&&v.status==='Vast'&&!row.signedAt&&v.email&&<button type="button" className="cta" disabled={busy||revised} onClick={()=>{if(confirm('Contract met persoonlijke tekenlink versturen naar '+row.email+'? De vorige link vervalt.'))save({...row,action:'update',issueContract:true})}}>{row.agreement?'Contract opnieuw mailen met nieuwe tekenlink':'Contract digitaal versturen'}</button>}
  {revised&&!receivedNow&&<small>Bij gewijzigde gegevens volgt een nieuw contract. De gast moet dit opnieuw tekenen.</small>}
  {!v.email&&<small>Vul een e-mailadres in om een tekenlink te versturen.</small>}
@@ -115,7 +114,7 @@ function Editor({rates,history,row,close,save,busy,error}:any){
  {error&&<div role="alert">{error}</div>}
  <button className="cta" disabled={busy||(debt!==null&&debt<0)}>{busy?'Even geduld…':!v.block&&revised?(receivedNow?'Ontvangst waarborg opslaan':'Opslaan en opnieuw bevestigen'):!v.block&&changed?decisions[v.status][0]+' en opslaan':v.id?'Wijzigingen opslaan':own?'Eigen verblijf opslaan':v.block?'Periode blokkeren':'Boeking opslaan'}</button>
  {!v.block&&<div className="dashHint">Bij actieve boekingsmails krijgen gasten ook bericht als je afwijst of annuleert. Interne notities blijven privé.</div>}
- {v.id&&past(row)&&<button type="button" className="discard" disabled={busy} onClick={()=>confirm('Deze registratie en alle bijbehorende gegevens definitief verwijderen?')&&save({...row,action:'delete'})}>Definitief verwijderen</button>}
+ {v.id&&past(row)&&<button type="button" className="discard" disabled={busy} onClick={()=>confirm(row.documents?.length?'Ook alle ondertekende contracten van deze boeking worden definitief verwijderd. Download ze eerst als je ze wilt bewaren. Doorgaan?':'Deze registratie en alle bijbehorende gegevens definitief verwijderen?')&&save({...row,action:'delete'})}>Definitief verwijderen</button>}
  </form></dialog>
 }
 export default function Dashboard(){
@@ -179,8 +178,8 @@ export default function Dashboard(){
  const on=(r:Row,d:string)=>r.start<=d&&d<r.end
  const filtered=rows.filter(r=>(date?!closed(r)&&(on(r,date)||r.end===date):filter==='Archief'?past(r):!past(r)&&(filter==='Actief'||filter===r.status))&&[bookingRef(r.id),r.name,r.email,r.phone,r.start,r.end,r.note].join(' ').toLowerCase().includes(query.trim().toLowerCase())).sort((a,b)=>filter==='Archief'?b.start.localeCompare(a.start):Number(b.status==='Nieuw')-Number(a.status==='Nieuw')||a.start.localeCompare(b.start))
  const choose=(k:string)=>{D('');G(k);Q('')}
- const tabs:any[]=[['Overzicht',LayoutDashboard,'Actief'],['Aanvragen',Inbox,'Nieuw'],['Boekingen',BookOpen,'Actief'],['Kalender',CalendarDays,'Actief'],['Betalingen',Wallet,'Vast'],['Archief',Archive,'Archief'],['Website',PanelTop],['Hoofdfoto’s',Images],['Prijzen',Tags],['Contact',Phone],['E-mails',Mail]]
- const cms=tabs.slice(6,10).some(([t])=>t===view)
+ const tabs:any[]=[['Overzicht',LayoutDashboard,'Actief'],['Aanvragen',Inbox,'Nieuw'],['Boekingen',BookOpen,'Actief'],['Kalender',CalendarDays,'Actief'],['Contracten',FileText,'Actief'],['Betalingen',Wallet,'Vast'],['Archief',Archive,'Archief'],['Website',PanelTop],['Hoofdfoto’s',Images],['Prijzen',Tags],['Contact',Phone],['E-mails',Mail]]
+ const cms=tabs.slice(7,11).some(([t])=>t===view)
  const list=['Aanvragen','Boekingen','Archief','Betalingen'].includes(view)
  const stats=income(rows,year,period)
  const paymentRows=stats.stays.filter(r=>(group==='Alle'||paymentGroup(r)===group)&&[bookingRef(r.id),r.name,r.email,r.phone].join(' ').toLowerCase().includes(query.trim().toLowerCase())).sort((a,b)=>a.start.localeCompare(b.start))
@@ -198,6 +197,7 @@ export default function Dashboard(){
  {!cms&&view!=='E-mails'&&<>
  <div className="dashLine"><span>Bijgewerkt om {sync}</span><div className="util"><button className="cta" onClick={()=>add()}><Plus size={18}/>Boeking toevoegen</button><button onClick={()=>add(true)}><Lock size={16}/>Blokkeren</button></div></div>
  {notice&&<p role="status">{notice}</p>}
+ {view==='Contracten'?<Records rows={rows} open={open}/>:<>
  {view==='Overzicht'&&<button className="openIncome" onClick={()=>navigate('Betalingen','Vast')}>Huurinkomsten per maand en jaar <b>Bekijk betalingen</b></button>}
  {view==='Betalingen'&&<IncomeView rows={rows} current={now.slice(0,4)} year={year} month={period} change={periodChange} group={group} filter={(k:string)=>{setGroup(k);Q('')}}/>}
  {['Overzicht','Kalender','Boekingen'].includes(view)&&<div className="metrics">{types.map(([k,label])=><button key={k} aria-pressed={!date&&filter===k} onClick={()=>choose(k)}><strong>{active.filter(x=>x.status===k).length}</strong>{label}</button>)}</div>}
@@ -224,6 +224,7 @@ export default function Dashboard(){
  {r.waiveBond?<span>Geen waarborg</span>:!r.block&&<span>Waarborg {money(r.deposit??estimate(r.start,r.end,rates)?.deposit??0)} · {r.bondState==='paid'?'ontvangen':r.bondState==='returned'?'terugbetaald':'open'}</span>}{!r.block&&r.total==null&&<span>Standaardhuur {money(estimate(r.start,r.end,rates)?.total??0)}</span>}{r.total!=null&&<span>Huur {money(r.total)} · Ontvangen {money(r.paid||0)} · Openstaand: {money(r.total-(r.paid||0))}</span>}
  {view==='Betalingen'&&<strong>Huur · {paymentGroup(r)}</strong>}
  {r.msg&&<span className="excerpt">{r.msg}</span>}<u>{r.status==='Nieuw'?'Aanvraag beoordelen':r.status==='Vast'?r.block?'Blokkering beheren':r.signedAt?'Getekend contract en betaling bekijken':r.agreement?'Tekenlink en betaling beheren':'Contract versturen of boeking beheren':'Bekijken en wijzigen'}</u></button>)}</div></div>
+ </>}
  </>}
  {edit&&<Editor rates={rates} history={(id:string)=>{E(null);MI(id);V('E-mails')}} row={edit} close={()=>E(null)} busy={busy} save={save} error={error}/>}</div></div>
 }

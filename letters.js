@@ -46,7 +46,7 @@ export function renderMail(config,i,r,today=new Date().toLocaleDateString('sv-SE
  }
  if(r.agreement&&r.signedAt&&openBond)values.boekingsstatus='Je contract is ondertekend · Casa Maëlys del Sol'
  const t=config.templates[i],subject=replace(t.subject).replace(/[\r\n]/g,' '),body=replace(t.body)
- const note=i===2&&r.agreement?(pending?'Vul je huurovereenkomst in en teken via de persoonlijke link. De reservatie is definitief zodra we het ondertekende contract'+(r.deposit?' en de waarborg':'')+' hebben ontvangen. Deel de link niet.':'We hebben je ondertekende overeenkomst ontvangen.'):''
+ const note=i===2&&r.agreement?(pending?'Vul je huurovereenkomst in en teken via de persoonlijke link. De reservatie is definitief zodra we het ondertekende contract'+(r.deposit?' en de waarborg':'')+' hebben ontvangen. Deel de link niet.':'Bedankt voor het ondertekenen! Je ondertekende huurcontract zit als PDF in de bijlage. Bewaar deze mail goed. Je vindt hem later terug met het boekingsnummer in het onderwerp.'):''
  const message=note?body.replace(/^(.*?\n\n|$)/s,part=>part+note+'\n\n'):body
  return {kind:i,subject:r.id?subject+' · '+bookingRef(r.id):subject,body:message,missing:[...missing]}
 }
