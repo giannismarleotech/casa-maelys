@@ -10,6 +10,7 @@ import {LayoutDashboard,Inbox,BookOpen,Wallet,Archive,PanelTop,Images,Tags,Sun,E
 import {short,today,nights} from './stay'
 type Row=Record<string,any>
 const titles:Record<string,string>={Nieuw:'Te bevestigen',Optie:'In optie',Vast:'Bevestigd',Blok:'Geblokkeerd',Afgewezen:'Afgewezen',Geannuleerd:'Geannuleerd'}
+const statusTitle=(row:Row)=>row.status==='Vast'&&row.bondState!=='paid'&&row.bondState!=='returned'?'Wacht op waarborg':titles[row.status]
 const held=(r:Row)=>['Vast','Blok','Optie'].includes(r.status)
 const closed=(r:Row)=>['Geannuleerd','Afgewezen'].includes(r.status)
 const past=(r:Row)=>closed(r)||r.end<today()
@@ -27,9 +28,10 @@ function Editor({rates,history,row,close,save,busy,error}:any){
  const cost=estimate(draft.start,draft.end,rates)
  const auto=draft.autoPrice??(draft.total==null)
  const v:Row={...draft,autoPrice:auto,total:auto?cost?.total:draft.total,deposit:row.status==='Vast'&&row.start===draft.start&&row.end===draft.end&&row.deposit!=null?row.deposit:cost?.deposit}
- const decisions:any={Vast:['Bevestigen','De data worden bezet. De gast krijgt de bevestiging met betaalgegevens.'],Afgewezen:['Niet bevestigen','De data blijven vrij. De gast krijgt een afwijzing.'],Geannuleerd:['Annuleren','De data komen vrij. De gast krijgt een annulering.'],Optie:['In optie zetten','De data worden tijdelijk bezet. De gast krijgt een optiemail.'],Nieuw:['Terug naar aanvraag','De data komen vrij.']}
+ const decisions:any={Vast:['Bevestigen',v.bondState==='paid'?'De gast krijgt de definitieve bevestiging.':'De data blijven gereserveerd. De gast moet de waarborg meteen betalen voor de definitieve bevestiging.'],Afgewezen:['Niet bevestigen','De data blijven vrij. De gast krijgt een afwijzing.'],Geannuleerd:['Annuleren','De data komen vrij. De gast krijgt een annulering.'],Optie:['In optie zetten','De data worden tijdelijk bezet. De gast krijgt een optiemail.'],Nieuw:['Terug naar aanvraag','De data komen vrij.']}
  const changed=row.status!==v.status||!row.id
- const revised=v.status==='Vast'&&row.status==='Vast'&&row.id&&(row.start!==v.start||row.end!==v.end||Number(v.total)!==row.total||v.email!==row.email||v.deposit!==row.deposit)
+ const receivedNow=v.bondState==='paid'&&(!row.bondState||row.bondState==='open')
+ const revised=v.status==='Vast'&&row.status==='Vast'&&row.id&&(receivedNow||row.start!==v.start||row.end!==v.end||Number(v.total)!==row.total||v.email!==row.email||v.deposit!==row.deposit)
  const [proof,setProof]=useState('')
  const [mailConfig,loadConfig]=useState<any>()
  const kind=({Vast:2,Geannuleerd:10,Afgewezen:9,Optie:1} as Record<string,number>)[v.status]
@@ -51,10 +53,10 @@ function Editor({rates,history,row,close,save,busy,error}:any){
  const states=v.block?['Blok','Geannuleerd']:['Nieuw','Optie','Vast','Afgewezen','Geannuleerd']
  const debt=v.total!==''&&v.total!=null?Number(v.total)-Number(v.paid||0):null
  return <dialog ref={ref} className="editBooking" onCancel={e=>{e.preventDefault();if(!busy)close()}} aria-label="Verblijf beheren">
- <form onSubmit={e=>{e.preventDefault();if(!v.block&&(changed||revised)&&!confirm((revised?'Aangepaste bevestiging versturen':decisions[v.status][0])+' voor '+v.name+'?\n'+short(v.start)+' – '+short(v.end)+(v.status==='Vast'?'\nHuur '+money(Number(v.total))+' · Waarborg '+money(v.deposit):'')+'\n'+(v.email?'Bij actieve mails naar '+v.email:'Geen gastmail zonder e-mailadres')))return;save({...v,deposit:v.deposit==null||v.deposit===''?null:Number(v.deposit),action:v.id?'update':'create',total:v.total==null||v.total===''?null:Number(v.total),paid:v.paid==null||v.paid===''?null:Number(v.paid)})}}>
+ <form onSubmit={e=>{e.preventDefault();if(!v.block&&(changed||revised)&&!confirm((revised?(receivedNow?'Waarborg ontvangen en definitief bevestigen':'Aangepaste bevestiging versturen'):decisions[v.status][0])+' voor '+v.name+'?\n'+short(v.start)+' – '+short(v.end)+(v.status==='Vast'?'\nHuur '+money(Number(v.total))+' · Waarborg '+money(v.deposit):'')+'\n'+(v.email?'Bij actieve mails naar '+v.email:'Geen gastmail zonder e-mailadres')))return;save({...v,deposit:v.deposit==null||v.deposit===''?null:Number(v.deposit),action:v.id?'update':'create',total:v.total==null||v.total===''?null:Number(v.total),paid:v.paid==null||v.paid===''?null:Number(v.paid)})}}>
  <div className="dashLine"><h2>{v.block?'Periode blokkeren':v.id?'Verblijf · '+bookingRef(v.id):'Boeking toevoegen'}</h2><button type="button" disabled={busy} onClick={close} aria-label="Sluiten"><X/></button></div>
  {!v.block&&<section className="decisionBox">
- <div className="caseHead"><b>{row.name||'Nieuwe boeking'}</b><span>{row.id?titles[row.status]:'Nog niet opgeslagen'}</span></div>
+ <div className="caseHead"><b>{row.name||'Nieuwe boeking'}</b><span>{row.id?statusTitle(row):'Nog niet opgeslagen'}</span></div>
  <div>{cost?.count||0} nachten · Huur {v.total!=null&&v.total!==''?money(Number(v.total)):'in te vullen'} · Waarborg {cost?money(v.deposit):'—'}</div>
  <div className="decide" role="group" aria-label="Beslissing over het verblijf">{['Vast','Afgewezen','Geannuleerd'].filter(k=>!(k==='Afgewezen'&&row.status==='Vast')).map(k=><button type="button" key={k} data-choice={k} aria-pressed={v.status===k} onClick={()=>V({...v,status:k})}>{v.status===k?'✓ ':''}{decisions[k][0]}</button>)}</div>
  <div className="caseHead">{row.status!=='Vast'&&<button type="button" className="under" onClick={()=>V({...v,status:'Optie'})}>In optie zetten</button>}{changed&&row.id&&<button type="button" className="under" onClick={()=>V({...v,status:row.status})}>Keuze wissen</button>}</div>
@@ -74,14 +76,14 @@ function Editor({rates,history,row,close,save,busy,error}:any){
  {cost&&<div className="priceHelp"><b>Standaardhuur · {money(cost.total)}</b> {cost.reference&&<span>Indicatie op basis van {rates.year}. Controleer het tarief.</span>}<span>{auto?'Pas de huur hieronder aan om korting te geven.':Number(v.total)<cost.total?'Korting · '+money(cost.total-Number(v.total)):'Handmatige huurprijs'}</span>{!auto&&<button type="button" className="under" onClick={()=>V({...v,autoPrice:true})}>Standaardprijs herstellen</button>}</div>}
  <div className="dashPair">{field('Huur excl. schoonmaak en waarborg (€)','total','number',{required:v.status==='Vast',step:0.01,min:0,max:1000000})}{field('Huur ontvangen (€)','paid','number',{step:0.01,min:0,max:1000000})}</div>
  <div className="dashPair">{field('Terugbetaalbare waarborg (€)','deposit','number',{readOnly:true,step:0.01,min:0,max:1000000,required:true})}<label>Waarborg<select value={v.bondState||'open'} onChange={e=>V({...v,bondState:e.target.value})}><option value="open">Nog te ontvangen</option><option value="paid">Ontvangen</option><option value="returned">Terugbetaald</option></select></label></div>
- <div className="dashHint">Vul alleen de ontvangen huur in bij Huur ontvangen. Bij Bevestigd krijgt de gast meteen de bevestiging met betaalgegevens. Markeer de waarborg pas na ontvangst.</div>
+ <div className="dashHint">Vul alleen de ontvangen huur in bij Huur ontvangen. Bevestigen reserveert de data en verstuurt het betaalverzoek. Kies Ontvangen zodra de waarborg op de rekening staat. Na opslaan krijgt de gast de definitieve bevestiging.</div>
  {v.status==='Vast'&&<div className="bondNotice" role="status">{!v.email?'Geen e-mailadres ingevuld. Er kan geen mail vertrekken.':v.total==null||v.total===''?'Vul de volledige huur in voor de boekingsmail.':v.bondState==='paid'?'Waarborg ontvangen':v.bondState==='returned'?'Waarborg terugbetaald':'Waarborg open · afzonderlijk te betalen'}</div>}
  {v.id&&<button type="button" className="under" onClick={()=>history(row.id)}>E-mailgeschiedenis bekijken</button>}
  <div className="dashHint">{debt!==null&&(debt<0?'Ontvangen bedrag is hoger dan het totaal. ':'Nog te betalen: '+money(debt)+' ')}Handmatige registratie. Er wordt geen betaling uitgevoerd.</div></>}
  {row.id&&row.email&&!row.block&&<Answer row={row} history={history}/>}
  {field('Interne notitie','note','area',{maxLength:1500,rows:2})}
  {error&&<div role="alert">{error}</div>}
- <button className="cta" disabled={busy||(debt!==null&&debt<0)}>{busy?'Even geduld…':!v.block&&revised?'Opslaan en opnieuw bevestigen':!v.block&&changed?decisions[v.status][0]+' en opslaan':v.id?'Wijzigingen opslaan':v.block?'Periode blokkeren':'Boeking opslaan'}</button>
+ <button className="cta" disabled={busy||(debt!==null&&debt<0)}>{busy?'Even geduld…':!v.block&&revised?(receivedNow?'Ontvangst opslaan en definitief bevestigen':'Opslaan en opnieuw bevestigen'):!v.block&&changed?decisions[v.status][0]+' en opslaan':v.id?'Wijzigingen opslaan':v.block?'Periode blokkeren':'Boeking opslaan'}</button>
  <div className="dashHint">Bij actieve boekingsmails krijgen gasten ook bericht als je afwijst of annuleert. Interne notities blijven privé.</div>
  {v.id&&past(row)&&<button type="button" className="discard" disabled={busy} onClick={()=>confirm('Deze registratie en alle bijbehorende gegevens definitief verwijderen?')&&save({...row,action:'delete'})}>Definitief verwijderen</button>}
  </form></dialog>
@@ -185,7 +187,7 @@ export default function Dashboard(){
  {date&&<div className="dashLine"><button onClick={()=>add()}>Boek vanaf deze dag</button><button onClick={()=>add(true)}>Blokkeer deze dag</button></div>}
  {!(view==='Betalingen'?paymentRows:filtered).length&&<p className="empty">{rows.length?'Geen resultaten voor deze selectie.':'Nog geen boekingen. Nieuwe aanvragen van de website verschijnen hier automatisch.'}</p>}
  {(view==='Betalingen'?paymentRows:filtered).map(r=><button className="booking" key={r.id} onClick={()=>open(r)}>
- <span className="badge" data-state={r.status}>{titles[r.status]}</span><b>{r.name}{!r.block&&<small style={{display:"block"}}>{bookingRef(r.id)}</small>}</b>
+ <span className="badge" data-state={r.status}>{statusTitle(r)}</span><b>{r.name}{!r.block&&<small style={{display:"block"}}>{bookingRef(r.id)}</small>}</b>
  <span>{short(r.start)} – {short(r.end)}</span><span>{nights(r.start,r.end)} {nights(r.start,r.end)===1?'nacht':'nachten'}{!r.block&&' · '+r.n+(r.n==='1'?' gast':' gasten')}</span>
  {!r.block&&<span>Waarborg {money(r.deposit??estimate(r.start,r.end,rates)?.deposit??0)} · {r.bondState==='paid'?'ontvangen':r.bondState==='returned'?'terugbetaald':'open'}</span>}{!r.block&&r.total==null&&<span>Standaardhuur {money(estimate(r.start,r.end,rates)?.total??0)}</span>}{r.total!=null&&<span>Huur {money(r.total)} · Ontvangen {money(r.paid||0)} · Openstaand: {money(r.total-(r.paid||0))}</span>}
  {r.msg&&<span className="excerpt">{r.msg}</span>}<u>{r.status==='Nieuw'?'Aanvraag beoordelen':r.status==='Vast'?'Betaling bekijken of annuleren':'Bekijken en wijzigen'}</u></button>)}</div></div>

@@ -11,7 +11,7 @@ export const schema=[
  return "CREATE TRIGGER IF NOT EXISTS casa_notify_"+op+" AFTER "+op+" ON bookings WHEN json_extract((SELECT config FROM casa_letters WHERE id=1),'$.live')=1 BEGIN "+
  (fresh?add(0,"NEW.status='Nieuw'")+add(8,"NEW.status='Nieuw'"):'')+
  add(1,"NEW.status='Optie'"+(fresh?'':" AND OLD.status<>'Optie'"))+
- add(2,"NEW.status='Vast' AND json_extract(NEW.info,'$.total') IS NOT NULL AND json_extract(NEW.info,'$.deposit') IS NOT NULL AND coalesce(json_extract(NEW.info,'$.email'),'')<>''"+(fresh?'':" AND (OLD.status<>'Vast' OR OLD.start<>NEW.start OR OLD.end<>NEW.end OR json_extract(OLD.info,'$.total') IS NOT json_extract(NEW.info,'$.total') OR json_extract(OLD.info,'$.deposit') IS NOT json_extract(NEW.info,'$.deposit') OR json_extract(OLD.info,'$.email') IS NOT json_extract(NEW.info,'$.email'))"))+" END"
+ add(2,"NEW.status='Vast' AND json_extract(NEW.info,'$.total') IS NOT NULL AND json_extract(NEW.info,'$.deposit') IS NOT NULL AND coalesce(json_extract(NEW.info,'$.email'),'')<>''"+(fresh?'':" AND (OLD.status<>'Vast' OR (json_extract(NEW.info,'$.bondState')='paid' AND coalesce(json_extract(OLD.info,'$.bondState'),'open')='open') OR OLD.start<>NEW.start OR OLD.end<>NEW.end OR json_extract(OLD.info,'$.total') IS NOT json_extract(NEW.info,'$.total') OR json_extract(OLD.info,'$.deposit') IS NOT json_extract(NEW.info,'$.deposit') OR json_extract(OLD.info,'$.email') IS NOT json_extract(NEW.info,'$.email'))"))+" END"
  })]
 export const extraTriggers=[9,10].map((k,i)=>{
  const state=i?'Geannuleerd':'Afgewezen'
