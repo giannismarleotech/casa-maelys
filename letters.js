@@ -17,8 +17,8 @@ const bodies=[
 'We bevestigen de annulering van je verblijf van {aankomst} tot {vertrek}. Heb je een vraag over de verdere afhandeling? Antwoord gerust op deze mail.',
 '{antwoord}'
 ]
-export const initial={live:false,details:{betaling:'',adres:'',parking:'Ondergrondse privéparking, plaats 75.',sleutels:'',wifi:'',uitchecken:''},templates:subjects.map((subject,i)=>({subject,body:i===8?bodies[i]:'Dag {naam},\n\n'+bodies[i]+(i<=5?'\n\nDe eindschoonmaak betaal je apart ter plaatse aan de sleutelbeheerder (keyholder).':'')+'\n\nZonnige groeten,\nCasa Maëlys del Sol',active:true,days:[0,0,0,30,7,1,1,1,0,0,0,0][i]}))}
-export const sample={name:'Lotte',n:'2',start:'2027-07-12',end:'2027-07-19',antwoord:"Hier komt je persoonlijke antwoord.",total:835.71,paid:0,deposit:300,email:'voorbeeld@example.org'}
+export const initial={live:false,details:{betaling:'',adres:'',parking:'Ondergrondse privéparking, plaats 75.',sleutels:'',wifi:'',uitchecken:''},templates:subjects.map((subject,i)=>({subject,body:i===8?bodies[i]:'Dag {naam},\n\n'+bodies[i]+(i<=5?'\n\nDe eindschoonmaak van €90 betaal je apart ter plaatse aan de sleutelbeheerder (keyholder).':'')+'\n\nZonnige groeten,\nCasa Maëlys del Sol',active:true,days:[0,0,0,30,7,1,1,1,0,0,0,0][i]}))}
+export const sample={name:'Lotte',n:'2',start:'2027-07-12',end:'2027-07-26',antwoord:"Hier komt je persoonlijke antwoord.",total:1650,paid:0,deposit:300,email:'voorbeeld@example.org'}
 export const tokens=['antwoord','naam','gasten','aankomst','vertrek','email','totaal','waarborg','voorschot','betaald','saldo','dashboard',...Object.keys(initial.details)]
 export const bookingRef=id=>'CMS-'+id.replaceAll('-','').slice(0,12).toUpperCase()
 export function renderMail(config,i,r){
