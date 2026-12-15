@@ -17,6 +17,7 @@ if(p!=='beheer'){
  const meta=getMeta(lang(),p)
  if(meta){
  document.title=meta[0]
+ const ld=document.querySelector('script[type="application/ld+json"]');if(ld){const data=JSON.parse(ld.textContent||'{}');Object.assign(data,{url:location.origin+url(p),name:meta[0],description:meta[1]});ld.textContent=JSON.stringify(data)}
  for(const key of ['description','og:description','og:title','og:url','twitter:title','twitter:description']){
  const node=document.querySelector<HTMLMetaElement>('meta[name="'+key+'"],meta[property="'+key+'"]')
  if(node)node.content=key.endsWith('url')?location.origin+url(p):meta[key.endsWith('title')?0:1]

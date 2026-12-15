@@ -1,5 +1,5 @@
 <!doctype html><html lang="nl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Jouw overeenkomst · Casa Maëlys del Sol</title>
-<style>
+<link rel="icon" href="/favicon.svg"><style>select{font:inherit;padding:8px;max-width:100%}
 @font-face{font-family:Casa;src:url(/CormorantGaramond_400Regular.woff)}@font-face{font-family:DM;src:url(/DMSans_400Regular.woff)}
 *{box-sizing:border-box}body{margin:0;background:#f8f4eb;color:#153f42;font:16px/1.5 DM,Arial,sans-serif}
 main{width:min(720px,94%);margin:24px auto 55px;background:white;border-top:4px solid #dcb266;padding:clamp(16px,5vw,46px);border-radius:16px}
@@ -15,7 +15,7 @@ canvas{width:100%;aspect-ratio:5/2;height:auto;border:1px dashed #829890;border-
 .check{display:flex;gap:12px;font-weight:normal}.check input{width:22px;height:22px;flex-shrink:0}
 #notice{color:#953d21;font-weight:bold}small{display:block;margin:10px 0}section{padding:16px 18px;background:#eff6f2;border-radius:14px;white-space:pre-line}
 [hidden]{display:none!important}
-</style><main><header><img src="/beelden/casa-mail-v2.png" width="93" height="81" alt="Casa Maëlys del Sol"><span>VILLAMARTÍN</span></header>
+</style><main><header><img src="/beelden/casa-mail-v2.png" width="93" height="81" alt="Casa Maëlys del Sol"><span>VILLAMARTÍN</span></header><select aria-label="NL EN FR DE" id="languages"><option value="nl">Nederlands</option><option value="en">English</option><option value="fr">Français</option><option value="de">Deutsch</option></select>
 <div id="done" hidden><h1>Bedankt voor je handtekening</h1><p id="result"></p><a class="download" id="copy">Download je ondertekende PDF</a><p>Bewaar je kopie nu. Deze link werkt maar één keer. Sluit het venster als je klaar bent.</p></div>
 <form hidden><h1>Jouw huurovereenkomst</h1><section id="summary"></section><p>Controleer je data en prijzen. Klopt er iets niet? Neem dan vóór het tekenen contact op met de verhuurder.</p>
 <a id="preview" class="download" target="_blank" rel="noopener">Lees de volledige PDF</a>
@@ -24,7 +24,7 @@ canvas{width:100%;aspect-ratio:5/2;height:auto;border:1px dashed #829890;border-
 <label>Straat, huisnummer, postcode, plaats en land<input name="address" maxlength="130" minlength="8" required></label>
 <label>Telefoonnummer<input type="tel" autocomplete="tel" maxlength="40" name="phone" required></label>
 <label>Identiteitskaart- of paspoortnummer<input required autocomplete="off" name="identity" maxlength="32" minlength="4" pattern="[a-zA-Z0-9 \x2d]{4,32}"></label>
-<small>Dit nummer komt in je ondertekende contract. We sturen het niet per mail. <a href="/privacy" target="_blank">Privacy</a></small>
+<small>Dit nummer staat op de ondertekende PDF die je ook per e-mail ontvangt. <a href="/privacy" target="_blank">Privacy</a></small>
 <h2>2. Voorwaarden</h2><article id="terms"></article>
 <h2>3. Ondertekenen</h2><label>Plaats van ondertekening<input name="place" minlength="2" maxlength="35" required></label>
 <p>Teken hieronder met je vinger of muis.</p><canvas width="1200" height="480" aria-label="Handtekening"></canvas><button type="button" id="clear">Opnieuw tekenen</button>

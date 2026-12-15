@@ -41,3 +41,12 @@ for(const [i,l] of langs.entries()){
 write('public/beheer.html',template.replace('<body>',icons+'<body>').replace('<title>Casa Maëlys del Sol | Vakantie in Villamartín</title>','<title>Beheer | Casa Maëlys del Sol</title>'))
 write('public/404.html','<!doctype html><html lang="nl"><meta charset="utf-8"><meta name="robots" content="noindex"><title>404 | '+brand+'</title>'+icons+'<body style="text-align:center;padding:12vh 1em;color:#153f42;background:#fcf8ee"><img src="/beelden/casa.webp" width="145" alt="'+brand+'"><h1>404</h1><p>Pagina niet gevonden · Page not found · Page introuvable · Seite nicht gefunden</p><a href="/">Nederlands</a> · <a href="/en/">English</a> · <a href="/fr/">Français</a> · <a href="/de/">Deutsch</a></body></html>')
 write('public/sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+paths.map(x=>'<url><loc>'+x+'</loc></url>').join('\n')+'\n</urlset>')
+if(paths.length!==28||new Set(paths).size!==28)throw Error('Sitemap count')
+for(const canonical of paths){
+ const path=new URL(canonical).pathname
+ const page=read('public'+path+(path.endsWith('/')?'index':'')+'.html','utf8')
+ if((page.match(/<h1[ >]/g)||[]).length!==1||!page.includes('content="index,follow')||page.includes('content="noindex')||!page.includes('rel="canonical" href="'+canonical+'"')||(page.match(/rel="alternate" hreflang=/g)||[]).length!==5)throw Error('SEO check: '+path)
+ const data=JSON.parse(page.split('<script type="application/ld+json">')[1].split('</script>')[0])
+ if(data.url!==canonical||!data.description||!data.name)throw Error('Metadata: '+path)
+}
+console.log('Verified 28 canonical pages, headings, language alternates, index directives and JSON-LD')
