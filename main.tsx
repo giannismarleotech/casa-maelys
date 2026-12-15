@@ -48,5 +48,8 @@ document.addEventListener('click',e=>{
 })
 document.addEventListener('submit',e=>{const f=e.target as HTMLFormElement;if(e.defaultPrevented||!f.matches('.bar'))return
  e.preventDefault();const url=new URL(f.action);new FormData(f).forEach((v,k)=>url.searchParams.set(k,String(v)));go(url)})
-history.scrollRestoration='manual';addEventListener('popstate',()=>go(new URL(location.href),true))
+history.scrollRestoration='manual';addEventListener('popstate',()=>{
+ if(location.pathname==='/beheer'&&location.hash.startsWith('#reset=')){location.reload();return}
+ go(new URL(location.href),true)
+})
 

@@ -24,6 +24,7 @@ export async function tick(env,now=new Date(),instant=false){
  const rows=await db.prepare("SELECT * FROM bookings WHERE status='Vast' AND end>=date(?,'-365 days') AND start<=date(?,'+365 days')").bind(today,today).all()
  const jobs=[]
  for(const row of rows.results)for(const k of planned(config,unpack(row),today)){
+ if(k===3&&await db.prepare("SELECT 1 FROM casa_outbox WHERE booking=? AND kind=2 AND (state IN ('Wacht','Bezig') OR (state='Verzonden' AND updated>unixepoch()-86400))").bind(row.id).first())continue
  const id=row.id+':'+k+':'+(k<6?row.start:row.end)
  jobs.push(db.prepare("INSERT OR IGNORE INTO casa_outbox(id,booking,kind,state,created,updated) VALUES(?,?,?,'Wacht',unixepoch(),unixepoch())").bind(id,row.id,k))
  }
@@ -44,7 +45,7 @@ export async function tick(env,now=new Date(),instant=false){
  if(Date.now()/1000-job.created>86400){await done('Overgeslagen','Ouder dan 24 uur. Controleer handmatig.');continue}
  recipient=(test||k===8)?ownerInbox:b.email
  if(!test&&k===11&&recipient!==job.recipient){await done('Overgeslagen','Ontvanger gewijzigd.');continue}
- const m=k===11&&!test?{subject:job.subject,body:job.body,missing:[]}:renderMail(current,k,b)
+ const m=k===11&&!test?{subject:job.subject,body:job.body,missing:[]}:renderMail(current,k,b,today)
  if(!recipient||!/^\S+@\S+\.\S+$/.test(recipient)){await done('Onvolledig','E-mailadres ontbreekt.');continue}
  if(!test&&m.missing.length){await done('Onvolledig','Vul in: '+m.missing.join(', '));continue}
  if(k===0&&!job.manual){

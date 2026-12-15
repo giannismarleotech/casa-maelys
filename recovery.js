@@ -24,12 +24,15 @@ export async function recover(data,env,reply){
  }
  return reply(true)
  }
- if(!env.ADMIN_HASH||typeof data.token!=='string'||!/^[a-f0-9-]{72}$/.test(data.token)||typeof data.password!=='string'||data.password.trim().length<14||data.password.length>256)return reply(false,400)
+ if(!env.ADMIN_HASH||typeof data.token!=='string'||!/^[a-f0-9-]{72}$/.test(data.token))return reply(false,400)
  const key=await hash(data.token)
- if(!await db.prepare('SELECT 1 FROM casa_access WHERE id IN (1,2) AND recovery=? AND expires>unixepoch()').bind(key).first())return reply(false,410)
+ const account=await db.prepare('SELECT id FROM casa_access WHERE id IN (1,2) AND recovery=? AND expires>unixepoch()').bind(key).first()
+ if(!account)return reply(false,410)
+ if(data.action==='checkReset')return reply(true)
+ if(typeof data.password!=='string'||data.password.trim().length<14||data.password.length>256)return reply(false,400)
  const salt=crypto.randomUUID(),digest=await derive(data.password.trim(),salt,env.ADMIN_HASH)
  const r=await db.prepare("UPDATE casa_access SET digest=?,salt=?,recovery=NULL,expires=0,pending=0,requested=0 WHERE id IN (1,2) AND recovery=? AND expires>unixepoch()").bind(digest,salt,key).run()
- return reply(true,r.meta.changes?200:410)
+ return r.meta.changes?reply({username:accounts[account.id]}):reply(false,410)
 }
 export async function sendReset(env){
  const db=env.DB

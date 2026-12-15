@@ -1,14 +1,14 @@
 export const sender='info@casamaelysdelsol.be'
 export const ownerInbox='casamaelysdelsol@gmail.com'
 export const home='https://casamaelysdelsol.be'
-export const names=['Aanvraag ontvangen','Optie en waarborg','Boeking bevestigd','Openstaand saldo','Praktische informatie','Aankomst','Vertrek','Bedankt en feedback','Melding aan eigenaar','Aanvraag afgewezen','Annulering','Persoonlijk antwoord']
-export const triggers=['Nieuwe aanvraag','Status In optie','Bevestigd en waarborg ontvangen','voor aankomst','voor aankomst','voor aankomst','voor vertrek','na vertrek','Nieuwe aanvraag · naar eigenaar','Status Afgewezen','Status Geannuleerd','Vanuit de boekingsfiche']
+export const names=['Aanvraag ontvangen','Reservatie in optie','Boeking bevestigd','Openstaand saldo','Praktische informatie','Aankomst','Vertrek','Bedankt en feedback','Melding aan eigenaar','Aanvraag afgewezen','Annulering','Persoonlijk antwoord']
+export const triggers=['Nieuwe aanvraag','Status In optie','Status Bevestigd','voor aankomst','voor aankomst','voor aankomst','voor vertrek','na vertrek','Nieuwe aanvraag · naar eigenaar','Status Afgewezen','Status Geannuleerd','Vanuit de boekingsfiche']
 const subjects=['We hebben je aanvraag ontvangen','Jouw optie bij Casa Maëlys del Sol','Je verblijf is bevestigd','Het saldo van je verblijf','Binnenkort in Villamartín','Welkom bij Casa Maëlys del Sol','Goed om te weten voor je vertrek','Hoe was je verblijf?','Nieuwe aanvraag van {naam}','Je aanvraag voor {aankomst}','Annulering van je verblijf','Re: je verblijf van {aankomst} tot {vertrek}']
 const bodies=[
 'Bedankt voor je aanvraag voor {gasten} van {aankomst} tot {vertrek}. We kijken de kalender en de prijs na en nemen per mail contact met je op.\n\nJe datums zijn nog niet gereserveerd. Je hoeft nu niets te betalen. Wil je iets wijzigen? Antwoord gerust op deze mail.\n\nInchecken vanaf 14.00 uur op de aankomstdag. Uitchecken uiterlijk om 10.00 uur op de vertrekdag.',
-'We houden {aankomst} tot {vertrek} voor je in optie. Het afgesproken totaal voor {gasten} is {totaal}, exclusief eindschoonmaak en waarborg.\n\nBetaal eerst de waarborg van {waarborg} om je boeking te bevestigen. Na ontvangst sturen we je een bevestiging. De volledige huur blijft verschuldigd. Na controle krijg je de waarborg terug als alles in orde is.\n\n{betaling}',
-'Je boeking voor {gasten} is definitief. Je kunt op {aankomst} vanaf 14.00 uur inchecken. Op {vertrek} check je uiterlijk om 10.00 uur uit.\n\nHuur exclusief eindschoonmaak en waarborg: {totaal}\nHuur ontvangen: {betaald}\nHuur nog te betalen: {saldo}\n\nWaarborg ontvangen: {waarborg}. Die krijg je na controle terug als alles in orde is.\n\nVoor je aankomst bezorgen we je de praktische informatie.',
-'Voor je verblijf van {aankomst} tot {vertrek} staat nog {saldo} open, exclusief eindschoonmaak en waarborg.\n\n{betaling}\n\nHeb je intussen betaald? Laat het ons even weten, dan kijken we het na.',
+'We houden {aankomst} tot {vertrek} voor je in optie. Je hoeft nu nog niets te betalen. Bij bevestiging ontvang je de betaalgegevens.',
+'Je boeking voor {gasten} is bevestigd. Je kunt op {aankomst} vanaf 14.00 uur inchecken. Op {vertrek} check je uiterlijk om 10.00 uur uit.\n\nHuur: {totaal}\nHuur ontvangen: {betaald}\nHuur nog te betalen: {saldo}\n\n{borgstatus}\n\n{betaaltermijn}\n\n{overschrijving}\n\nVoor je aankomst bezorgen we je de praktische informatie.',
+'Even een herinnering voor je verblijf van {aankomst} tot {vertrek}.\n\nHuur nog te betalen: {saldo}\n{borgstatus}\n\n{betaaltermijn}\n\n{overschrijving}\n\nHeb je intussen betaald? Laat het ons even weten, dan kijken we het na.',
 'Op {aankomst} verwelkomen we je in Villamartín.\n\nAdres: {adres}\nParkeren: {parking}\n\nOp de dag van aankomst kun je vanaf 14.00 uur inchecken. Op de dag van vertrek check je uiterlijk om 10.00 uur uit. We hebben ruimte voor maximaal vier personen. Binnen roken, feesten en huisdieren zijn niet toegestaan.\n\nHeb je nog een vraag over je reis? Antwoord gerust op deze mail.',
 'Je kunt op {aankomst} vanaf 14.00 uur naar binnen. Bewaar deze mail voor onderweg.\n\nAdres: {adres}\nSleutels: {sleutels}\nParking: {parking}\nWifi: {wifi}\n\nGeniet van je vakantie onder de Spaanse zon!',
 'We hopen dat je genoten hebt van je verblijf. Op {vertrek} vragen we je om uiterlijk om 10.00 uur uit te checken.\n\n{uitchecken}\n\nAls alles in orde is, krijg je de waarborg binnen enkele dagen na de controle terug.',
@@ -20,12 +20,18 @@ const bodies=[
 ]
 export const initial={live:false,details:{betaling:'',adres:'',parking:'Ondergrondse privéparking, plaats 75.',sleutels:'',wifi:'',uitchecken:''},templates:subjects.map((subject,i)=>({subject,body:i===8?bodies[i]:'Dag {naam},\n\n'+bodies[i]+(i<=5?'\n\nDe eindschoonmaak van €90 betaal je apart ter plaatse aan de sleutelbeheerder (keyholder).':'')+'\n\nZonnige groeten,\nCasa Maëlys del Sol',active:true,days:[0,0,0,30,7,1,1,1,0,0,0,0][i]}))}
 export const sample={name:'Lotte',n:'2',start:'2027-07-12',end:'2027-07-26',antwoord:"Hier komt je persoonlijke antwoord.",total:1650,paid:0,deposit:300,email:'voorbeeld@example.org'}
-export const tokens=['antwoord','naam','gasten','aankomst','vertrek','email','totaal','waarborg','voorschot','betaald','saldo','dashboard',...Object.keys(initial.details)]
+export const tokens=['borgstatus','betaaltermijn','overschrijving','antwoord','naam','gasten','aankomst','vertrek','email','totaal','waarborg','voorschot','betaald','saldo','dashboard',...Object.keys(initial.details)]
 export const bookingRef=id=>'CMS-'+id.replaceAll('-','').slice(0,12).toUpperCase()
-export function renderMail(config,i,r){
+export function renderMail(config,i,r,today=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'})){
  const format=x=>x==null?'':new Intl.NumberFormat('nl-BE',{style:'currency',currency:'EUR'}).format(x)
  const date=x=>x.split('-').reverse().join('/')
- const values={...config.details,antwoord:r.antwoord,naam:r.name,gasten:r.n+(r.n==='1'?' gast':' gasten'),aankomst:date(r.start),vertrek:date(r.end),email:r.email,totaal:format(r.total),waarborg:format(r.deposit),voorschot:format(r.deposit),betaald:format(r.paid||0),saldo:format(r.total==null?null:r.total-(r.paid||0)),dashboard:home+'/beheer'}
+ const deadline=new Date(Date.parse(r.start)-86400000*config.templates[3].days).toISOString().slice(0,10)
+ const openBond=r.deposit>0&&!['paid','returned'].includes(r.bondState)
+ const outstanding=r.total>(r.paid||0)
+ const borgstatus=r.deposit==null?'':openBond?'Betaal nu de waarborg van '+format(r.deposit)+'. Je krijgt die na controle terug als alles in orde is. De waarborg staat los van de huur.':r.bondState==='returned'?'Waarborg terugbetaald: '+format(r.deposit):'Waarborg ontvangen: '+format(r.deposit)
+ const betaaltermijn=outstanding?(deadline<=today?'Betaal het openstaande huurbedrag meteen.':'Betaal de resterende huur uiterlijk op '+date(deadline)+'.'):openBond?'De huur is volledig betaald.':'De huur en waarborg zijn in orde.'
+ const overschrijving=outstanding||openBond?config.details.betaling:'Je hoeft niets meer over te schrijven.'
+ const values={...config.details,borgstatus,betaaltermijn,overschrijving,antwoord:r.antwoord,naam:r.name,gasten:r.n+(r.n==='1'?' gast':' gasten'),aankomst:date(r.start),vertrek:date(r.end),email:r.email,totaal:format(r.total),waarborg:format(r.deposit),voorschot:format(r.deposit),betaald:format(r.paid||0),saldo:format(r.total==null?null:r.total-(r.paid||0)),dashboard:home+'/beheer'}
  const missing=new Set()
  const replace=s=>s.replace(/\{([^{}]*)\}/g,(m,k)=>{if(!tokens.includes(k)||!values[k]?.trim()){missing.add(k);return m}return String(values[k])})
  const t=config.templates[i],subject=replace(t.subject).replace(/[\r\n]/g,' '),body=replace(t.body)

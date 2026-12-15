@@ -91,3 +91,58 @@ dialog.datepop{padding:28px 32px;width:min(94vw,495px);background:var(--paper);c
 [data-am=Blok]{--am:#dabbab!important}[data-pm=Blok]{--pm:#dabbab!important}
 [data-split=true]>span{background:#fffef6;border-radius:20px;display:inline-block;min-width:1.55em;line-height:1.55;text-align:center;font-size:.88em}
 .cal [data-split=true]:enabled:hover{outline:2px solid #145952}.cal [data-split=true]:disabled:not(.chosen) span{color:#5f615f}.monthGrid [data-split=true]{--am:#f6f3eb;--pm:#f6f3eb}
+
+.rail .mobileMenu{display:none}
+.bondNotice,.portalSide p[role="status"],.portalSide p[role="alert"]{background:#e2f1e7;color:#144442;border-radius:10px;padding:12px 14px;line-height:1.45;overflow-wrap:anywhere}
+.portalSide p[role="alert"]{color:#882c1b;background:#ffede5}
+.beheer :is(input,textarea,select,button,a):focus-visible{outline:3px solid #ca8731;outline-offset:2px}
+.beheer :is(.desk,.rail,.passbox,.lookup,.ledger>div,.dashPair>*,.mailCols>*,.settings,.booking>*,.workspace>*,.portalSide,.portalSide form){min-width:0}
+.beheer :is(.mailBanner,.booking,.editBooking,.ledger,.arrival,.settings,.dashLine,.dashHint){overflow-wrap:anywhere}
+@media(max-width:1180px){
+ .console .rail{grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:12px 16px;gap:8px}
+ .rail .mobileMenu{display:flex;justify-content:center;min-height:44px;background:#ffe5af;color:#103b3b;font-weight:bold}
+ .rail .navscroll{display:none}
+ .rail .navscroll[data-open=true]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;overflow:visible}
+ .rail .navscroll button{white-space:normal;margin:0;min-height:46px;background:#ffffff0f}
+ .rail .navscroll button[aria-current]{background:#ffe5af}
+ .rail>a{display:none}
+ .rail:has([data-open=true])>a{display:flex;grid-column:1/-1;min-height:44px}
+ .rail .brand{width:auto;white-space:normal}
+ .console{align-content:start}
+}
+@media(max-width:760px){
+ .beheer .portalPhoto{min-height:108px;padding:18px 6%}
+ .beheer .portalPhoto h1{font-size:36px}
+ .beheer .portalSide{padding:18px 6% 40px}
+ .beheer .portalSide h2{font-size:clamp(32px,9vw,42px);overflow-wrap:anywhere}
+ .beheer .portalSide form{gap:10px}
+ .beheer .portalSide p{margin:0 0 6px}
+ .beheer .portalSide .under,.beheer .passbox button{min-height:44px;display:inline-flex;align-items:center}
+ .beheer :is(input,textarea,select){min-width:0;max-width:100%;font-size:16px!important}
+ .console .desk{padding:14px 12px 40px}
+ .console .dashLine button,.console .util button,.console .cta{min-height:44px;justify-content:center;white-space:normal}
+ .console .topbar>div:first-child small{display:none}
+ .console .topbar h1{font-size:36px}
+ .console .desk>.dashLine .util{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:8px}
+ .console .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .console .metrics button{font-size:14px;padding:12px 9px;white-space:normal}
+ .console .monthGrid{grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+ .console .monthGrid button,.console .widecal .monthGrid button{min-height:43px;padding:0;font-size:15px}
+ .console .planner{padding:10px}
+ .console .planner .dashLine{gap:2px}
+ .console .planner .dashLine button{padding:6px;font-size:13px}
+ .console .ledger{display:grid;grid-template-columns:1fr;gap:12px;padding:16px}
+ .console .ledger>div{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+ .console .ledger strong{font-size:22px}
+ .console .editBooking{max-height:96dvh;width:96vw;max-width:96vw}
+ .console .editBooking form{padding:14px 14px calc(22px + env(safe-area-inset-bottom))}
+ .console .editBooking form>.dashLine:first-child{position:sticky;top:0;background:var(--paper);z-index:3;padding:6px 0;border-bottom:1px solid var(--line)}
+ .console .editBooking .dashLine h2{font-size:23px}
+ .console .editBooking :is(input,textarea,select){scroll-margin-block:100px}
+ .console .booking{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+ .console .booking small{font-size:14px;color:#355957}
+ .rail .navscroll[data-open=true]{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .rail .navscroll button{padding:9px 6px;gap:5px;font-size:14px}
+ .rail .navscroll b{padding:2px 6px}
+ .console .settings,.console .mailBanner{padding:14px}
+}

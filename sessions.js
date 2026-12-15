@@ -23,7 +23,7 @@ export async function session(req,env,reply){
  if(cookie(req))await db.prepare('DELETE FROM casa_sessions WHERE hash=?').bind(await sha(cookie(req)+env.ADMIN_HASH)).run()
  return result('',0)
  }
- if(data?.action==='forgot'||data?.action==='reset')return recover(data,env,reply)
+ if(data?.action==='checkReset'||data?.action==='forgot'||data?.action==='reset')return recover(data,env,reply)
  if(!env.ADMIN_HASH||typeof data?.code!=='string'||!data.code||data.code.length>256)return reply(false,403)
  const ip=await sha((req.headers.get('cf-connecting-ip')||'local')+env.ADMIN_HASH)
  await db.prepare('DELETE FROM casa_limits WHERE expires<=unixepoch()').run()

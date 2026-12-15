@@ -45,7 +45,8 @@ function Editor({bond,history,row,close,save,busy,error}:any){
  <label>Gasten<select value={v.n} onChange={e=>V({...v,n:e.target.value})}>{[1,2,3,4].map(n=><option key={n}>{n}</option>)}</select></label>
  <div className="dashPair">{field('Huur excl. schoonmaak en waarborg (€)','total','number',{step:0.01,min:0,max:1000000})}{field('Huur ontvangen (€)','paid','number',{step:0.01,min:0,max:1000000})}</div>
  <div className="dashPair">{field('Terugbetaalbare waarborg (€)','deposit','number',{step:0.01,min:0,max:1000000,required:true})}<label>Waarborg<select value={v.bondState||'open'} onChange={e=>V({...v,bondState:e.target.value})}><option value="open">Nog te ontvangen</option><option value="paid">Ontvangen</option><option value="returned">Terugbetaald</option></select></label></div>
- <div className="dashHint">Vul alleen de ontvangen huur in bij Huur ontvangen. Kies In optie voor de betaalinstructies. Kies Waarborg ontvangen en Bevestigd om de bevestigingsmail te starten bij actieve mails.</div>
+ <div className="dashHint">Vul alleen de ontvangen huur in bij Huur ontvangen. Bij Bevestigd krijgt de gast meteen de bevestiging met betaalgegevens. Markeer de waarborg pas na ontvangst.</div>
+ {v.status==='Vast'&&<div className="bondNotice" role="status">{!v.email?'Geen e-mailadres ingevuld. Er kan geen mail vertrekken.':v.total==null||v.total===''?'Vul de volledige huur in voor de boekingsmail.':v.bondState==='paid'?'Waarborg ontvangen':v.bondState==='returned'?'Waarborg terugbetaald':'Waarborg open · afzonderlijk te betalen'}</div>}
  {v.id&&<button type="button" className="under" onClick={()=>history(row.id)}>E-mailgeschiedenis bekijken</button>}
  <div className="dashHint">{debt!==null&&(debt<0?'Ontvangen bedrag is hoger dan het totaal. ':'Nog te betalen: '+money(debt)+' ')}Handmatige registratie. Er wordt geen betaling uitgevoerd.</div></>}
  {field('Interne notitie','note','area',{maxLength:1500,rows:2})}
@@ -56,6 +57,7 @@ function Editor({bond,history,row,close,save,busy,error}:any){
  </form></dialog>
 }
 export default function Dashboard(){
+ const [menu,toggleMenu]=useState(false)
  const resetting=useRef(location.hash.startsWith('#reset='))
  const [mailId,MI]=useState('')
  const [bond,setBond]=useState(300)
@@ -95,7 +97,7 @@ export default function Dashboard(){
  return()=>{clearInterval(timer);window.removeEventListener('focus',reload)}
  },[token])
  function open(r:Row){F('');E(r)}
- function add(block=false){const start=date||today();open({block,start,end:shift(start,block?1:7),status:block?'Blok':'Vast',n:'2'})}
+ function add(block=false){const start=date||today();open({block,start,end:shift(start,block?1:11),status:block?'Blok':'Vast',n:'2'})}
  async function save(data:Row){
  B(true);F('')
  try{
@@ -121,10 +123,11 @@ export default function Dashboard(){
  const paymentRows=confirmed.filter(r=>[bookingRef(r.id),r.name,r.email,r.phone].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
  const received=confirmed.reduce((v,r)=>v+(r.paid||0),0)
  const remaining=confirmed.reduce((v,r)=>v+(r.total==null?0:r.total-(r.paid||0)),0)
- function navigate(t:string,k:string){V(t);choose(k||'Actief');N('');window.scrollTo(0,0)}
+ function navigate(t:string,k:string){toggleMenu(false);V(t);choose(k||'Actief');N('');window.scrollTo(0,0)}
  return <div className="owner console">
  <div className="rail"><div className="brand"><Sun size={33}/><span>Casa Maëlys<br/><small>Del Sol · Beheer</small></span></div>
- <div className="navscroll">{tabs.map(([t,Icon,k],i)=><button key={t} aria-current={view===t?'page':undefined} onClick={()=>navigate(t,k)}><Icon size={19}/>{t}{i===1&&<b>{active.filter(x=>x.status==='Nieuw').length}</b>}</button>)}</div>
+ <button type="button" className="mobileMenu" aria-expanded={menu} aria-controls="beheer-menu" onClick={()=>toggleMenu(!menu)}>{menu?'Menu sluiten':'Menu openen'}</button>
+ <div id="beheer-menu" data-open={menu} className="navscroll">{tabs.map(([t,Icon,k],i)=><button key={t} aria-current={view===t?'page':undefined} onClick={()=>navigate(t,k)}><Icon size={19}/>{t}{i===1&&<b>{active.filter(x=>x.status==='Nieuw').length}</b>}</button>)}</div>
  <a href="/" target="_blank" rel="noopener"><ExternalLink size={17}/>Website bekijken</a></div>
  <div className="desk">
  <div className="dashLine topbar"><div><small>Casa Maëlys del Sol</small><h1>{view}</h1></div><div className="util"><button onClick={()=>refresh()}><RefreshCw size={17}/>Vernieuwen</button><button onClick={()=>{if(!document.querySelector('.studio .cta:enabled')||confirm('Afmelden en niet-gepubliceerde wijzigingen verliezen?')){signout()}}}><LogOut size={17}/>Afmelden</button></div></div>
