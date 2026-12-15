@@ -1,3 +1,4 @@
+import {onRequest as signIn} from './functions/auth.js'
 import {DatabaseSync} from 'node:sqlite'
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
@@ -6,7 +7,7 @@ const db=new DatabaseSync(':memory:');db.exec(readFileSync('schema.sql','utf8'))
 const env={ADMIN_HASH:Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('test'))).toString('hex'),DB:{prepare:q=>({first:()=>db.prepare(q).get(),run:()=>db.prepare(q).run(),bind:(...args)=>({all:()=>({results:db.prepare(q).all(...args)}),run:()=>({meta:db.prepare(q).run(...args)}),first:()=>db.prepare(q).get(...args)}),all:()=>({results:db.prepare(q).all()})})}}
 import {sessions} from './sessions.js'
 for(const sql of sessions)db.exec(sql)
-const login=async data=>onRequest({env,request:new Request('https://localhost/api?session',{method:'POST',headers:{'content-type':'application/json',cookie:sessionCookie},body:JSON.stringify({username:"info@casamaelysdelsol.be",...data})})})
+const login=async data=>signIn({env,request:new Request('https://localhost/auth',{method:'POST',headers:{'content-type':'application/json',cookie:sessionCookie},body:JSON.stringify({username:"info@casamaelysdelsol.be",...data})})})
 let sessionCookie=''
 assert.equal((await login({username:'invalid@example.org',code:'test'})).status,403)
 assert.equal((await login({code:'bad'})).status,403)
@@ -40,7 +41,7 @@ await post({...a,action:'create',status:'Vast',email:''})
 assert.equal((await pub()).length,2)
 console.log('dashboard tests passed')
 const website=(body,admin=false)=>call(body,admin,'?website')
-const settings={rates:[450,525,700,825],year:2026,clean:90,bond:300,kwh:70,extra:0.5,tel:'+32 123 456 789',email:'qa@example.com',fb:'https://www.facebook.com/example',map:'https://www.google.com/maps/',slides:[61,63,50,14,39],copy:{'|Welcome':'Hallo'},photos:{'|14':61}}
+const settings={rates:[450,525,700,825],year:2026,clean:90,bond:300,kwh:120,extra:0.5,tel:'+32 123 456 789',email:'qa@example.com',fb:'https://www.facebook.com/example',map:'https://www.google.com/maps/',slides:[61,63,50,14,39],copy:{'|Welcome':'Hallo'},photos:{'|14':61}}
 const payload={settings,version:''}
 assert.equal((await website()).status,200)
 assert.equal((await website(payload)).status,403)

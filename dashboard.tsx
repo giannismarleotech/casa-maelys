@@ -38,7 +38,7 @@ function Editor({history,row,close,save,busy,error}:any){
  <div className="dashPair">{field('Aankomst','start','date',{required:true})}{field('Vertrek','end','date',{required:true,min:v.start?shift(v.start,1):undefined})}</div>
  {!v.block&&<>{field('Naam gast','name','text',{required:true,maxLength:100})}<div className="dashPair">{field('E-mailadres','email','email',{maxLength:200})}{field('Telefoon','phone','tel',{maxLength:40})}</div>
  <label>Gasten<select value={v.n} onChange={e=>V({...v,n:e.target.value})}>{[1,2,3,4].map(n=><option key={n}>{n}</option>)}</select></label>
- <div className="dashPair">{field('Totaal excl. waarborg (€)','total','number',{step:0.01,min:0,max:1000000})}{field('Al ontvangen (€)','paid','number',{step:0.01,min:0,max:1000000})}</div>
+ <div className="dashPair">{field('Huur excl. schoonmaak en waarborg (€)','total','number',{step:0.01,min:0,max:1000000})}{field('Al ontvangen (€)','paid','number',{step:0.01,min:0,max:1000000})}</div>
  {field('Afgesproken voorschot (€)','deposit','number',{step:0.01,min:0,max:v.total||1000000})}
  <div className="dashHint">Bij actieve e-mails verstuurt In optie de betaalinstructies. Bevestigd verstuurt de bevestiging zodra je een betaling registreert die het voorschot dekt.</div>
  {v.id&&<button type="button" className="under" onClick={()=>history(row.id)}>E-mailgeschiedenis bekijken</button>}
@@ -58,14 +58,14 @@ export default function Dashboard(){
  const seq=useRef(0)
  function logout(){seq.current++;V('Overzicht');MI('');T('');A(false);R([]);E(null);B(false);F('');N('');Q('');D('');G('Actief')}
  async function authenticate(data:any){
- return fetch('/api?session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+ return fetch('/auth',{credentials:'same-origin',cache:'no-store',method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
  }
  async function signout(){
  try{const r=await authenticate({logout:true});if(!r.ok)throw Error();logout()}catch{alert('Afmelden mislukt. Controleer je verbinding en probeer opnieuw.')}
  }
  async function enter(code:string,username:string){
  B(true);N('')
- try{const r=await authenticate({code,username});if(!r.ok){N(r.status===429?'Te veel pogingen. Probeer over 15 minuten opnieuw.':r.status===403?'E-mailadres of wachtwoord klopt niet. Probeer opnieuw.':'Aanmelden lukt momenteel niet.');return}await refresh(false)}
+ try{const r=await authenticate({code,username});if(!r.ok){N(r.status===429?'Te veel pogingen. Probeer over 15 minuten opnieuw.':r.status===403?'E-mailadres of wachtwoord klopt niet. Probeer opnieuw.':'Aanmelden mislukt (HTTP '+r.status+'). Vernieuw de pagina en probeer opnieuw.');return}await refresh(false)}
  catch{N('Controleer je verbinding en probeer opnieuw.')}finally{B(false)}
  }
  useEffect(()=>{document.title='Beheer | Casa Maëlys del Sol';if(!resetting.current)refresh(true)},[])
@@ -126,7 +126,7 @@ export default function Dashboard(){
  {!cms&&view!=='E-mails'&&<>
  <div className="dashLine"><span>Bijgewerkt om {sync}</span><div className="util"><button className="cta" onClick={()=>add()}><Plus size={18}/>Boeking toevoegen</button><button onClick={()=>add(true)}><Lock size={16}/>Blokkeren</button></div></div>
  {notice&&<p role="status">{notice}</p>}
-  {view==='Betalingen'&&<div className="ledger"><div>Ontvangen<strong>{money(received)}</strong></div><div>Openstaand<strong>{money(remaining)}</strong></div><div>Zonder totaalbedrag<strong>{confirmed.filter(r=>r.total==null).length}</strong></div><p>Alle bevestigde verblijven, ook eerdere. Klik op een verblijf om een betaling te registreren. Exclusief waarborg.</p></div>}
+  {view==='Betalingen'&&<div className="ledger"><div>Ontvangen<strong>{money(received)}</strong></div><div>Openstaand<strong>{money(remaining)}</strong></div><div>Zonder totaalbedrag<strong>{confirmed.filter(r=>r.total==null).length}</strong></div><p>Alle bevestigde verblijven, ook eerdere. Klik op een verblijf om een betaling te registreren. Exclusief eindschoonmaak en waarborg.</p></div>}
  {['Overzicht','Kalender','Boekingen'].includes(view)&&<div className="metrics">{types.map(([k,label])=><button key={k} aria-pressed={!date&&filter===k} onClick={()=>choose(k)}><strong>{active.filter(x=>x.status===k).length}</strong>{label}</button>)}</div>}
  <div className={'workspace '+(list?'listing':view==='Kalender'?'widecal':'')}><div><div className="planner">
  <div className="dashLine"><button onClick={()=>change(-1)}>Vorige</button><b>{first.toLocaleDateString('nl-BE',{month:'long',year:'numeric',timeZone:'UTC'})}</b><button onClick={()=>change(1)}>Volgende</button></div>

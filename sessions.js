@@ -27,9 +27,11 @@ export async function session(req,env,reply){
  if(!env.ADMIN_HASH||typeof data?.code!=='string'||!data.code||data.code.length>256)return reply(false,403)
  const ip=await sha((req.headers.get('cf-connecting-ip')||'local')+env.ADMIN_HASH)
  await db.prepare('DELETE FROM casa_limits WHERE expires<=unixepoch()').run()
- const r=await db.prepare('INSERT INTO casa_limits VALUES(?,1,unixepoch()+900) ON CONFLICT(hash) DO UPDATE SET attempts=attempts+1 RETURNING attempts').bind(ip).first()
- if(r.attempts>8)return reply(false,429)
- const owner=await db.prepare('SELECT salt,digest FROM casa_access WHERE id=1').first()
+ await db.prepare('INSERT INTO casa_limits(hash,attempts,expires) VALUES(?,1,unixepoch()+900) ON CONFLICT(hash) DO UPDATE SET attempts=casa_limits.attempts+1').bind(ip).run()
+ const r=await db.prepare('SELECT attempts FROM casa_limits WHERE hash=?').bind(ip).first()
+ if(!r||r.attempts>8)return reply(false,429)
+ const owner=await db.prepare("SELECT coalesce(salt,'') AS salt,coalesce(digest,'') AS digest FROM casa_access WHERE id=1").first()
+ if(!owner)return reply(false,503)
  const digest=owner.salt?await derive(data.code,owner.salt,env.ADMIN_HASH):await sha(data.code)
  const expected=owner.digest||env.ADMIN_HASH
  let diff=digest.length^expected.length
@@ -38,7 +40,7 @@ export async function session(req,env,reply){
  await db.prepare('DELETE FROM casa_limits WHERE hash=?').bind(ip).run()
  await db.prepare('DELETE FROM casa_sessions WHERE expires<=unixepoch()').run()
  const id=crypto.randomUUID()+crypto.randomUUID()
- const created=await db.prepare('INSERT INTO casa_sessions SELECT ?,unixepoch()+28800 FROM casa_access WHERE id=1 AND digest IS ?').bind(await sha(id+env.ADMIN_HASH),owner.digest).run()
+ const created=await db.prepare("INSERT INTO casa_sessions(hash,expires) SELECT ?,unixepoch()+28800 FROM casa_access WHERE id=1 AND coalesce(digest,'')=?").bind(await sha(id+env.ADMIN_HASH),owner.digest).run()
  if(!created.meta.changes)return reply(false,403)
  return result(id,28800)
 }

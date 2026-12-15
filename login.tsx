@@ -13,7 +13,7 @@ export default function Login({enter,busy,notice}:any){
  if(reset&&(password.length<14||password!==String(form.get('repeat')).trim())){N('Kies minstens 14 tekens en vul tweemaal hetzelfde wachtwoord in.');return}
  W(true);N('')
  try{
- const r=await fetch('/api?session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(reset?{action:'reset',token,password}:{action:'forgot',username})})
+ const r=await fetch('/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(reset?{action:'reset',token,password}:{action:'forgot',username})})
  if(r.status===503){N('Herstelmail is nog niet beschikbaar. Neem contact op met de beheerder.');return}
  if(!r.ok){N(reset?'De link is ongeldig of verlopen. Vraag een nieuwe aan.':'Het verzoek is mislukt. Probeer opnieuw.');return}
  N(reset?'Wachtwoord aangepast. Meld je opnieuw aan.':'Als het adres klopt, ontvang je binnen enkele minuten een link op het vaste hersteladres. Controleer ook je spammap.')

@@ -1,3 +1,4 @@
+import Arrival from './arrival'
 import {cfg,preview,paint,read} from './content'
 'use client'
 import {Photo,labels,useFrames,large} from './photo'
@@ -26,7 +27,7 @@ function Gallery(){
  return <><div className="filters">{['Alles',...Object.keys(groups)].map(x=><button key={x} aria-pressed={x===g} className={x===g?'active':''} onClick={()=>G(x)}>{x}</button>)}</div><Collection key={g} list={groups[g]||all}/></>
 }
 const contact=<Channels/>
-const rules=<><h2>Goed om te weten</h2><p>Maximaal 4 personen. Binnen roken, feesten en huisdieren zijn niet toegestaan.</p><p>Inchecken vanaf 14 uur, uitchecken vóór 10 uur. Andere uren zijn mogelijk in overleg, afhankelijk van de beschikbaarheid.</p></>
+const rules=<><h2>Goed om te weten</h2><p>Maximaal 4 personen. Binnen roken, feesten en huisdieren zijn niet toegestaan.</p></>
 
 function Horizon(){
  return <svg className="horizon" viewBox="0 0 170 100" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
@@ -74,7 +75,7 @@ export default function Site({p}:{p:string}){
 {!p&&<><Features/><section className="split"><div className="pair"><Photo id={50}/><Photo id={26} layout="24vw"/></div><div><small>01 &nbsp; / &nbsp; De casa</small><h2>Welkom in <em>onze casa</em></h2><p>Ons gelijkvloerse hoekappartement in Villamartín, aan de Orihuela Costa, is ingericht voor vier gasten. Vanuit elke slaapkamer stap je zo je eigen terras op.</p><p>Begin met een ontbijt in de ochtendzon, neem een duik in een van de drie zwembaden en wandel ’s avonds naar Villamartín Plaza voor tapas en livemuziek.</p><a className="under" href="/appartement">Ontdek het appartement</a></div></section>
 <section className="photoBand"><Photo id={48} layout="90vw"/><div><small>02 &nbsp; / &nbsp; De omgeving</small><h2>Langs de <em>kustlijn</em></h2><a href="/omgeving" className="under">Onze tips in de buurt</a></div></section>
  </>}
-{p==='appartement'&&<><Features/>{[
+{p==='appartement'&&<><Features/><Arrival/>{[
  ['Licht en ruimte','De lichte woonkamer, de gezellige zithoek en de volledig uitgeruste keuken vormen één open leefruimte. Aan de eettafel is plek voor vier. In de keuken vind je onder meer een oven, magnetron en koelkast.',63,7],
  ['Twee slaapkamers','Beide ruime slaapkamers hebben rechtstreeks toegang tot een eigen terras. Met twee moderne badkamers heeft iedereen de ruimte om zich na een stranddag klaar te maken voor de avond.',40,6],
  ['Drie terrassen','Op de drie ruime terrassen kies je de hele dag tussen zon en schaduw. Ontbijt in de ochtendzon, lees een boek in de loungehoek of blijf op een lange zomeravond gezellig buiten tafelen met een glas wijn.',61,36]
@@ -85,6 +86,6 @@ export default function Site({p}:{p:string}){
 {p==='prijzen'&&<><Prices/>{rules}</>}
 {p==='contact'&&<Contact/>}
 {p==='privacy'&&<section><h2>Je verblijfsaanvraag</h2><p>De verhuurder van Casa Maëlys del Sol gebruikt je naam, e-mailadres, reisdata, aantal gasten en eventuele opmerkingen om je vraag te beantwoorden en je verblijf te regelen. Dit gebeurt op jouw verzoek ter voorbereiding en uitvoering van de huurovereenkomst. Zonder contactgegevens kunnen we je aanvraag niet opvolgen.</p><p>Alleen de beheerders zien de aanvragen. De kalender toont uitsluitend bezette periodes. De technische verwerking verloopt via Cloudflare. Voor berichten over je aanvraag en verblijf kunnen we je naam, e-mailadres en de relevante boekingsgegevens via Brevo verwerken. We houden de inhoud en verzendstatus van deze berichten bij voor de opvolging van je verblijf. We bewaren aanvragen zolang nodig voor opvolging en afhandeling van je verblijf, en langer wanneer een wettelijke bewaarplicht geldt.</p><h2>Externe diensten</h2><p>Deze website plaatst zelf geen advertentiecookies. De hosting kan noodzakelijke cookies gebruiken voor toegang en beveiliging. Facebook en Google Maps hanteren hun eigen privacybeleid zodra je hun links opent.</p><h2>Je rechten</h2><p>Neem contact op voor inzage, correctie, verwijdering, beperking, overdracht of bezwaar. Je kan ook een klacht indienen bij je lokale toezichthouder of de Spaanse gegevensbeschermingsautoriteit <a href="https://www.aepd.es/">AEPD</a>.</p>{contact}</section>}
-{p==='beschikbaarheid'?<><p>Kies je reisdata en stuur ons een vrijblijvende aanvraag. We bevestigen de beschikbaarheid en de prijs per e-mail.</p><Calendar admin={false}/></>:p==='contact'?null:<section className="next"><Horizon/><h2>Tot in <em>Villamartín</em></h2><p className="invite">Interesse in een vakantie bij ons? Bekijk de <a href="/prijzen">prijzen</a> of <a href="/contact">stuur ons een berichtje</a>.</p>{book}</section>}</main>
+{p==='beschikbaarheid'?<><Arrival/><p>Kies je reisdata en stuur ons een vrijblijvende aanvraag. We bevestigen de beschikbaarheid en de prijs per e-mail.</p><Calendar admin={false}/></>:p==='contact'?null:<section className="next"><Horizon/><h2>Tot in <em>Villamartín</em></h2><p className="invite">Interesse in een vakantie bij ons? Bekijk de <a href="/prijzen">prijzen</a> of <a href="/contact">stuur ons een berichtje</a>.</p>{book}</section>}</main>
 <footer><div><h2>Casa Maëlys <em>del Sol</em></h2>{contact}</div><div className="links"><a href="/prijzen">Prijzen & huisregels</a><a href="/privacy">Privacybeleid</a><a href="/beheer">Beheer</a><a href="/?intro=1" data-replay="">Intro opnieuw bekijken</a><a className="maker" href="https://marleo.tech"><Sun/><img src="/marleo.svg" alt=""/><span>marleo<span className="gt">.tech</span></span></a></div></footer></>
 }
