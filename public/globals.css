@@ -184,3 +184,9 @@ dialog.datepop{padding:28px 32px;width:min(94vw,495px);background:var(--paper);c
 .console .editBooking .stayOptions input[type=checkbox]{appearance:auto;width:22px;height:22px;min-height:22px;accent-color:#15544e;margin:0}
 .contractCard{display:grid;gap:7px;padding:16px;background:#fff9ed;border-left:4px solid #d59b48;border-radius:8px;overflow-wrap:anywhere}
 .contractCard>b{font:28px/1.1 Casa,Georgia;color:#153f42}.contractCard a,.contractCard .under{display:block;color:#15494a;text-decoration:underline;text-align:left;padding-block:10px;font-weight:bold}
+.inventory{margin:clamp(34px,6vw,86px) auto;text-align:left;color:#153f42}
+.inventory dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:22px 40px}
+.inventory dl div{border-top:1px solid #d6ba84;padding-top:16px}
+.inventory dt{font:29px/1.15 Casa,Georgia,serif}
+.inventory dd{margin:8px 0 0;line-height:1.6}
+.contractCard .cta{height:auto;white-space:normal;max-width:100%;padding:13px 18px;line-height:1.35}

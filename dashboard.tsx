@@ -85,12 +85,13 @@ function Editor({rates,history,row,close,save,busy,error}:any){
  {proof&&<small>{proof}</small>}
  </section>}
  {!v.block&&<section className="contractCard">
- <b>Huurovereenkomst</b>
+ <b>Digitaal huurcontract</b>
+ {v.email&&!row.signedAt&&<span>De gast krijgt een PDF en een persoonlijke tekenlink die 14 dagen geldig is. Na ondertekening vind je hier de getekende PDF.</span>}
  <span>{row.signedAt?'Ondertekend op '+row.signedAt:row.agreement?'Nog niet ondertekend':row.status==='Vast'&&row.id?'Geen digitaal contract gekoppeld':'Wordt bij goedkeuring naar de gast gestuurd.'}</span>
  {v.status==='Vast'&&<span>{waived?'Geen waarborg nodig':v.bondState==='paid'?'Waarborg ontvangen':v.bondState==='returned'?'Waarborg terugbetaald':'Waarborg nog te ontvangen'}</span>}
  {row.agreement&&row.status==='Vast'&&<strong>{row.signedAt&&(!row.deposit||['paid','returned'].includes(row.bondState))?'Reservatie definitief':'Reservatie in afwachting'}</strong>}
  {files.map((f:any)=><a key={f.code} href={'/api?contract&booking='+row.id+'&code='+f.code} download>{f.code===row.agreement?.code?'Ondertekende PDF':'Eerdere versie'} · {f.signed}</a>)}
- {row.id&&row.status==='Vast'&&v.status==='Vast'&&!row.signedAt&&v.email&&<button type="button" className="under" disabled={busy||revised} onClick={()=>{if(confirm('Contract met persoonlijke tekenlink versturen naar '+row.email+'? De vorige link vervalt.'))save({...row,action:'update',issueContract:true})}}>{row.agreement?'Nieuwe tekenlink versturen':'Contract versturen'}</button>}
+ {row.id&&row.status==='Vast'&&v.status==='Vast'&&!row.signedAt&&v.email&&<button type="button" className="cta" disabled={busy||revised} onClick={()=>{if(confirm('Contract met persoonlijke tekenlink versturen naar '+row.email+'? De vorige link vervalt.'))save({...row,action:'update',issueContract:true})}}>{row.agreement?'Contract opnieuw mailen met nieuwe tekenlink':'Contract digitaal versturen'}</button>}
  {revised&&!receivedNow&&<small>Bij gewijzigde gegevens volgt een nieuw contract. De gast moet dit opnieuw tekenen.</small>}
  {!v.email&&<small>Vul een e-mailadres in om een tekenlink te versturen.</small>}
  </section>}
@@ -166,7 +167,7 @@ export default function Dashboard(){
  const r=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
  if(r.status===403){logout();return}
  if(!r.ok){F(r.status===422?'Het contract kan niet worden opgesteld. Controleer het e-mailadres, de betaalgegevens en de verblijfgegevens.':r.status===409?'Deze nachten zijn al bezet. Controleer de kalender.':r.status===412?'Ondertussen gewijzigd. Sluit en open de boeking opnieuw.':'Controleer de datums, gastgegevens en bedragen.');await refresh();return}
- E(null);Q('');D('');V(past(data)?'Archief':'Overzicht');G(past(data)?'Archief':'Actief');M(data.start.slice(0,7));N(data.action==='delete'?'Registratie verwijderd.':'Opgeslagen. De kalender is bijgewerkt.');await refresh()
+ E(null);Q('');D('');V(past(data)?'Archief':'Overzicht');G(past(data)?'Archief':'Actief');M(data.start.slice(0,7));N((data as any).issueContract?'Contract aangevraagd. Controleer de verzendstatus bij de e-mails.':data.action==='delete'?'Registratie verwijderd.':'Opgeslagen. De kalender is bijgewerkt.');await refresh()
  }catch{F('Geen verbinding. Controleer het overzicht voor je opnieuw opslaat.')}finally{B(false)}
  }
  if(!ready)return <Login enter={enter} busy={busy} notice={notice}/>
@@ -222,7 +223,7 @@ export default function Dashboard(){
  {r.agreement&&<span>{r.signedAt?'Contract ondertekend':'Contract nog te tekenen'}</span>}
  {r.waiveBond?<span>Geen waarborg</span>:!r.block&&<span>Waarborg {money(r.deposit??estimate(r.start,r.end,rates)?.deposit??0)} · {r.bondState==='paid'?'ontvangen':r.bondState==='returned'?'terugbetaald':'open'}</span>}{!r.block&&r.total==null&&<span>Standaardhuur {money(estimate(r.start,r.end,rates)?.total??0)}</span>}{r.total!=null&&<span>Huur {money(r.total)} · Ontvangen {money(r.paid||0)} · Openstaand: {money(r.total-(r.paid||0))}</span>}
  {view==='Betalingen'&&<strong>Huur · {paymentGroup(r)}</strong>}
- {r.msg&&<span className="excerpt">{r.msg}</span>}<u>{r.status==='Nieuw'?'Aanvraag beoordelen':r.status==='Vast'?'Betaling bekijken of annuleren':'Bekijken en wijzigen'}</u></button>)}</div></div>
+ {r.msg&&<span className="excerpt">{r.msg}</span>}<u>{r.status==='Nieuw'?'Aanvraag beoordelen':r.status==='Vast'?r.block?'Blokkering beheren':r.signedAt?'Getekend contract en betaling bekijken':r.agreement?'Tekenlink en betaling beheren':'Contract versturen of boeking beheren':'Bekijken en wijzigen'}</u></button>)}</div></div>
  </>}
  {edit&&<Editor rates={rates} history={(id:string)=>{E(null);MI(id);V('E-mails')}} row={edit} close={()=>E(null)} busy={busy} save={save} error={error}/>}</div></div>
 }

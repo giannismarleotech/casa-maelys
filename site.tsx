@@ -28,7 +28,17 @@ function Gallery(){
  return <><div className="filters">{['Alles',...Object.keys(groups)].map(x=><button key={x} aria-pressed={x===g} className={x===g?'active':''} onClick={()=>G(x)}>{x}</button>)}</div><Collection key={g} list={groups[g]||all}/></>
 }
 const contact=<Channels/>
-const rules=<><h2>Goed om te weten</h2><p>Maximaal 4 personen. Binnen roken, feesten en huisdieren zijn niet toegestaan.</p></>
+function Inventory(){
+const groups=[
+ ['Keuken','Kookplaat, oven, microgolfoven, koelkast, keukengerei en een koffiehoek.'],
+ ['Woonkamer','Zithoek, eettafel voor vier en een kinderstoel. Gratis wifi en airconditioning in het hele appartement.'],
+ ['Slapen en douchen','Een tweepersoonsbed en twee aparte bedden. Beide slaapkamers hebben een eigen terras. Er zijn twee badkamers, waarvan één met inloopdouche.'],
+ ['Buiten','Drie terrassen met een eettafel, loungehoek en ligstoelen.'],
+ ['Parkeren en opbergen','Ondergrondse privéparkeerplaats 75 en een ruime privéberging voor koffers en strandspullen.'],
+ ['Op het domein','Drie zwembaden, een padelplein, petanquebanen, een speeltuin en wandelpaden door de tuinen.']
+]
+return <section className="inventory" id="uitrusting"><small>Uitrusting en voorzieningen</small><h2>Wat is er aanwezig?</h2><dl>{groups.map(([title,text])=><div key={title}><dt>{title}</dt><dd>{text}</dd></div>)}</dl></section>}
+const rules=<><h2>Goed om te weten</h2><p>Maximaal 4 personen. Binnen roken en feesten zijn niet toegestaan. Alleen kleine huisdieren zijn welkom na voorafgaand overleg en akkoord van de eigenaar. <a className="under" href="/contact">Bespreek je huisdier met ons</a></p></>
 
 function Horizon(){
  return <svg className="horizon" viewBox="0 0 170 100" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
@@ -80,7 +90,7 @@ export default function Site({p}:{p:string}){
  ['Licht en ruimte','De lichte woonkamer, de gezellige zithoek en de volledig uitgeruste keuken vormen één open leefruimte. Aan de eettafel is plek voor vier. In de keuken vind je onder meer een oven, magnetron en koelkast.',63,7],
  ['Twee slaapkamers','Beide ruime slaapkamers hebben rechtstreeks toegang tot een eigen terras. Met twee moderne badkamers heeft iedereen de ruimte om zich na een stranddag klaar te maken voor de avond.',40,6],
  ['Drie terrassen','Op de drie ruime terrassen kies je de hele dag tussen zon en schaduw. Ontbijt in de ochtendzon, lees een boek in de loungehoek of blijf op een lange zomeravond gezellig buiten tafelen met een glas wijn.',61,36]
- ].map(([title,t,a,b],j)=><section className="split" key={j}><div className="pair"><Photo id={Number(a)} early={j===0}/><Photo id={Number(b)} layout="25vw"/></div><div><small>0{j+1} &nbsp; / &nbsp; 03</small><h2>{title}</h2><p>{t}</p><a href="/fotos" className="under">Meer beelden</a></div></section>)}<section className="casaInfo"><div><small>In het appartement</small><h2>Alles bij de hand</h2><p>Het appartement is modern afgewerkt, met airconditioning in elke kamer en gratis wifi. Parkeer je auto op je ondergrondse privéplaats 75. De extra grote privéberging mag je vrij gebruiken voor je koffers en strandspullen.</p></div><div><small>Op het afgesloten domein</small><h2>Tussen de palmen</h2><p>Wandel door de aangelegde tuinen naar een van de drie zwembaden. Er is een padelplein, er zijn petanquebanen en de kinderen kunnen spelen in het speeltuintje.</p><a className="under" href="/omgeving">Wat is er in de buurt?</a></div></section><section className="notes">{rules}</section></>}
+ ].map(([title,t,a,b],j)=><section className="split" key={j}><div className="pair"><Photo id={Number(a)} early={j===0}/><Photo id={Number(b)} layout="25vw"/></div><div><small>0{j+1} &nbsp; / &nbsp; 03</small><h2>{title}</h2><p>{t}</p><a href="/fotos" className="under">Meer beelden</a></div></section>)}<Inventory/><section className="casaInfo"><div><small>In het appartement</small><h2>Alles bij de hand</h2><p>Het appartement is modern afgewerkt, met airconditioning in elke kamer en gratis wifi. Parkeer je auto op je ondergrondse privéplaats 75. De extra grote privéberging mag je vrij gebruiken voor je koffers en strandspullen.</p></div><div><small>Op het afgesloten domein</small><h2>Tussen de palmen</h2><p>Wandel door de aangelegde tuinen naar een van de drie zwembaden. Er is een padelplein, er zijn petanquebanen en de kinderen kunnen spelen in het speeltuintje.</p><a className="under" href="/omgeving">Wat is er in de buurt?</a></div></section><section className="notes">{rules}</section></>}
 
 {p==='fotos'&&<Gallery/>}
 {p==='omgeving'&&<Places/>}
