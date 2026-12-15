@@ -224,3 +224,13 @@ dialog.datepop{padding:28px 32px;width:min(94vw,495px);background:var(--paper);c
 .docHistory .docPaper{margin-top:8px}
 .docButtons{margin-top:6px}
 @media(max-width:520px){.docButtons a{width:100%}.docFilters button{font-size:14px}}
+.language{position:relative;font-size:14px;z-index:12;flex:none}
+.language summary{cursor:pointer;list-style:none;padding:10px 5px;white-space:nowrap;font-weight:bold}
+.language summary::-webkit-details-marker{display:none}
+.language div{position:absolute;right:0;top:100%;padding:8px;background:#fffdf6;color:#153f42;border-radius:12px;box-shadow:0 12px 32px #1235;min-width:145px}
+.language a{display:block;padding:10px 14px;border-radius:8px}
+.language a:hover,.language a[aria-current]{background:#f6ead3}
+html:not([lang=nl]) main{overflow-wrap:anywhere;hyphens:auto}
+@media(max-width:1250px){header .headActions .chat{display:none}header nav{gap:12px}}
+@media(max-width:650px){header .language div{right:auto;left:-42px}header .cta{font-size:12px;padding:10px}header .headActions{gap:4px}header .language{font-size:13px}}
+@media(max-width:370px){header#top{padding-inline:3%;gap:5px}header#top img{width:53px}header#top .cta{font-size:11px;padding:9px 7px}}

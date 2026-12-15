@@ -1,6 +1,7 @@
+import {locale,tr} from './locale'
 import {cfg} from './content'
 import {departure,minimum,quote,bondFor} from './pricing.js'
-const euro=(x:number)=>x.toLocaleString('nl-BE',{style:'currency',currency:'EUR'})
+const euro=(x:number)=>x.toLocaleString(locale(),{style:'currency',currency:'EUR'})
 export default function TripCost({start,end,blocked=false}:any){
  if(!start)return <div className="tripCost" role="status">Vanaf {minimum} nachten. Kies je aankomst voor een prijsindicatie.</div>
  if(blocked)return <div className="tripCost" role="status">Deze periode is niet vrij. Kies een andere aankomstdag.</div>

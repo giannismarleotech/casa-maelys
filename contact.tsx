@@ -1,7 +1,8 @@
+import {locale,tr} from './locale'
 import {cfg,preview,paint,read} from './content'
 import {Phone,Mail,MapPin,CalendarDays} from 'lucide-react'
 import {Photo} from './photo'
-const chat=()=>'https://wa.me/'+cfg.tel.replace(/\D/g,'')+'?text='+encodeURIComponent('Hallo Casa Maëlys del Sol, ik heb een vraag over een verblijf in Villamartín. ')
+const chat=()=>'https://wa.me/'+cfg.tel.replace(/\D/g,'')+'?text='+encodeURIComponent(tr('Hallo Casa Maëlys del Sol, ik heb een vraag over een verblijf in Villamartín. '))
 function WhatsApp(){
 return <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" width="24" height="24"><path fillRule="evenodd" d="M12 1a11 11 0 0 0-9.55 16.45L1 23l5.7-1.48A11 11 0 1 0 12 1Zm0 2a9 9 0 1 1-4.73 16.65l-.36-.21-3.1.81.82-3-.25-.39A9 9 0 0 1 12 3Z"/><path d="M8.14 6.8c.26-.16.73-.16 1-.14.29.01.43.14.56.46l1 2.4c.12.29.07.53-.11.77l-.75.94c-.15.17-.16.31-.04.51.68 1.18 1.78 2.22 3.19 2.83.23.1.4.08.54-.1l1-1.22c.15-.2.38-.24.64-.13l2.27 1.1c.3.15.37.26.33.56-.17 1.61-1.4 2.5-2.85 2.52-2.1.03-4.94-1.81-6.57-3.67-1.59-1.84-2.03-3.09-1.97-4.41.04-.88.55-1.87 1.76-2.42Z"/></svg>
 }

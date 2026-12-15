@@ -1,10 +1,11 @@
+import {locale,tr} from './locale'
 import TripCost from './tripcost'
 import {minimum,departure,halves} from './pricing.js'
 import {useEffect,useRef,useState} from 'react'
 import {CalendarDays,Minus,Plus,UsersRound,X} from 'lucide-react'
 const iso=(d:Date)=>d.toISOString().slice(0,10)
 export const today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'})
-export const short=(d:string)=>d?new Date(d+'T12:00Z').toLocaleDateString('nl-BE',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}):'Kies datum'
+export const short=(d:string)=>d?new Date(d+'T12:00Z').toLocaleDateString(locale(),{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}):'Kies datum'
 export const nights=(s:string,e:string)=>(Date.parse(e)-Date.parse(s))/86400000
 export const clash=(rows:any[],s:string,e:string)=>rows.some(r=>r.status!=='Nieuw'&&r.start<e&&r.end>s)
 export function Guests({n,change}:any){
@@ -13,13 +14,13 @@ return <div className="guests"><button type="button" aria-label="Gast minder" di
 export function Dates({rows,start,end,month,M,S,E,clear}:any){
  const now=today(),first=new Date((month||now.slice(0,7))+'-01T00:00Z')
  const day=(n:number)=>iso(new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth(),n))),move=(n:number)=>M(iso(new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+n,1))).slice(0,7))
- return <div className="picker"><div className="line"><button type="button" aria-label="Vorige maand" disabled={day(1).slice(0,7)<=now.slice(0,7)} onClick={()=>move(-1)}>Vorige</button><strong>{first.toLocaleDateString('nl-BE',{month:'long',year:'numeric',timeZone:'UTC'})}</strong><button type="button" aria-label="Volgende maand" onClick={()=>move(1)}>Volgende</button></div>
+ return <div className="picker"><div className="line"><button type="button" aria-label="Vorige maand" disabled={day(1).slice(0,7)<=now.slice(0,7)} onClick={()=>move(-1)}>Vorige</button><strong>{first.toLocaleDateString(locale(),{month:'long',year:'numeric',timeZone:'UTC'})}</strong><button type="button" aria-label="Volgende maand" onClick={()=>move(1)}>Volgende</button></div>
  <div className="cal" key={day(1)}>{'Ma Di Wo Do Vr Za Zo'.split(' ').map(x=><small key={x}>{x}</small>)}{Array.from({length:31},(_,i)=>{
  const d=day(i+1),taken=clash(rows,d,day(i+2)),later=start&&!end&&d>start,out=later&&nights(start,d)>=minimum&&!clash(rows,start,d),shortStay=later&&nights(start,d)<minimum,unavailable=!later&&d>=now&&clash(rows,d,departure(d))
  const half=halves(rows,d,start,end)
  return d.slice(0,7)===day(1).slice(0,7)&&<button type="button" key={d} data-split={half.split} data-am={half.left} data-pm={half.right} title={short(d)+half.label} aria-label={short(d)+half.label+(shortStay?' · te vroeg voor vertrek':unavailable&&!taken?' · te weinig vrije nachten':taken?(out?' · enkel vertrek':' · bezet'):'')} aria-pressed={d===start||d===end} style={{gridColumnStart:i?undefined:(first.getUTCDay()+6)%7+1}} className={d===start||d===end?'chosen':taken&&!out?'taken':d>start&&d<end?'range':''} disabled={d<now||unavailable||(taken&&!out)||(later&&!out)} onClick={()=>{clear();if(out)E(d);else{S(d);E('')}}}><span>{i+1}</span></button>})}</div>
  <div className="legend"><span>Op aanvraag</span><span>Bezet</span><span>Gekozen</span><span>Te kort of voorbij</span></div><div className="halfHint">Links de ochtend, rechts de namiddag. Uitchecken tot 10 uur, inchecken vanaf 14 uur.</div>
- <div className="hint" aria-live="polite">{end?short(start)+' – '+short(end):start?'Vroegste vertrek: '+short(departure(start)):'Kies eerst je aankomstdag.'}{start&&<button type="button" onClick={()=>{S('');E('');clear()}}>Wis data</button>}</div><TripCost start={start} end={end} blocked={start&&clash(rows,start,end||departure(start))}/></div>
+ <div className="hint" aria-live="polite">{end?short(start)+' – '+short(end):start?tr('Vroegste vertrek: ')+short(departure(start)):'Kies eerst je aankomstdag.'}{start&&<button type="button" onClick={()=>{S('');E('');clear()}}>Wis data</button>}</div><TripCost start={start} end={end} blocked={start&&clash(rows,start,end||departure(start))}/></div>
 }
 export default function Stay(){
  const [s,S]=useState(''),[e,E]=useState(''),[n,C]=useState('2'),[m,M]=useState(''),[rows,R]=useState<any[]|null>(null),[error,F]=useState(false)
@@ -40,6 +41,6 @@ export default function Stay(){
  {s&&e&&<div className="homeCost"><TripCost start={s} end={e} blocked={clash(rows||[],s,e)}/></div>}
  <dialog ref={dialog} className="datepop" onClose={()=>{if(dialog.current?.returnValue!=="ok"){S(previous.current[0]);E(previous.current[1])}}} aria-label="Kies je verblijf"><div className="line"><h2>Je verblijf</h2><button aria-label="Sluiten" onClick={()=>dialog.current?.close()}><X/></button></div>
  {error?<p>De kalender kon niet laden. <a href="/contact">Neem contact op</a> of <button onClick={()=>open('')}>probeer opnieuw</button>.</p>:rows?<Dates start={s} end={e} S={S} E={E} month={m} M={M} rows={rows} clear={()=>{}}/>:'Kalender laden…'}
- <button className="cta" disabled={!s||!e||nights(s,e)<minimum||!rows||error||clash(rows||[],s,e)} onClick={()=>dialog.current?.close("ok")}>Bevestig data {e?' · '+nights(s,e)+(nights(s,e)===1?' nacht':' nachten'):''}</button></dialog></>
+ <button className="cta" disabled={!s||!e||nights(s,e)<minimum||!rows||error||clash(rows||[],s,e)} onClick={()=>dialog.current?.close("ok")}>Bevestig data {e?' · '+nights(s,e)+(nights(s,e)===1?tr(' nacht'):tr(' nachten')):''}</button></dialog></>
 }
 
