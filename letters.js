@@ -20,6 +20,7 @@ const bodies=[
 export const initial={live:false,details:{betaling:'',adres:'',parking:'Ondergrondse privéparking, plaats 75.',sleutels:'',wifi:'',uitchecken:''},templates:subjects.map((subject,i)=>({subject,body:i===8?bodies[i]:'Dag {naam},\n\n'+bodies[i]+(i<=5?'\n\nDe eindschoonmaak betaal je apart ter plaatse aan de sleutelbeheerder (keyholder).':'')+'\n\nZonnige groeten,\nCasa Maëlys del Sol',active:true,days:[0,0,0,30,7,1,1,1,0,0,0,0][i]}))}
 export const sample={name:'Lotte',n:'2',start:'2027-07-12',end:'2027-07-19',antwoord:"Hier komt je persoonlijke antwoord.",total:835.71,paid:0,deposit:300,email:'voorbeeld@example.org'}
 export const tokens=['antwoord','naam','gasten','aankomst','vertrek','email','totaal','waarborg','voorschot','betaald','saldo','dashboard',...Object.keys(initial.details)]
+export const bookingRef=id=>'CMS-'+id.replaceAll('-','').slice(0,12).toUpperCase()
 export function renderMail(config,i,r){
  const format=x=>x==null?'':new Intl.NumberFormat('nl-BE',{style:'currency',currency:'EUR'}).format(x)
  const date=x=>x.split('-').reverse().join('/')
@@ -27,7 +28,7 @@ export function renderMail(config,i,r){
  const missing=new Set()
  const replace=s=>s.replace(/\{([^{}]*)\}/g,(m,k)=>{if(!tokens.includes(k)||!values[k]?.trim()){missing.add(k);return m}return String(values[k])})
  const t=config.templates[i],subject=replace(t.subject).replace(/[\r\n]/g,' '),body=replace(t.body)
- return {kind:i,subject,body,missing:[...missing]}
+ return {kind:i,subject:r.id?subject+' · '+bookingRef(r.id):subject,body,missing:[...missing]}
 }
 export function htmlMail(m){
  const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')

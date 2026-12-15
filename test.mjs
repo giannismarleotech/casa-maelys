@@ -192,3 +192,4 @@ for(let i=0;i<12;i++){
  assert(!h.includes('terras-mail')||h.indexOf('terras-mail')>h.indexOf('</h1>'))
 }
 console.log('Mail layout, deposit and changeover tests passed')
+assert(renderMail(config,0,{...sample,id:'abcde123-4567-4321-8222-123456789123'}).subject.endsWith('CMS-ABCDE1234567'))

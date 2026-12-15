@@ -1,3 +1,4 @@
+import {bookingRef} from './letters.js'
 import {halves} from './pricing.js'
 import {read} from './content'
 import Answer from './answer'
@@ -32,7 +33,7 @@ function Editor({bond,history,row,close,save,busy,error}:any){
  const debt=v.total!==''&&v.total!=null?Number(v.total)-Number(v.paid||0):null
  return <dialog ref={ref} className="editBooking" onCancel={e=>{e.preventDefault();if(!busy)close()}} aria-label="Verblijf beheren">
  <form onSubmit={e=>{e.preventDefault();save({...v,deposit:v.deposit==null||v.deposit===''?null:Number(v.deposit),action:v.id?'update':'create',total:v.total==null||v.total===''?null:Number(v.total),paid:v.paid==null||v.paid===''?null:Number(v.paid)})}}>
- <div className="dashLine"><h2>{v.block?'Periode blokkeren':v.id?'Verblijf beheren':'Boeking toevoegen'}</h2><button type="button" disabled={busy} onClick={close} aria-label="Sluiten"><X/></button></div>
+ <div className="dashLine"><h2>{v.block?'Periode blokkeren':v.id?'Verblijf · '+bookingRef(v.id):'Boeking toevoegen'}</h2><button type="button" disabled={busy} onClick={close} aria-label="Sluiten"><X/></button></div>
  {v.created&&<span>Ontvangen op {new Date(v.created).toLocaleString('nl-BE',{timeZone:'Europe/Madrid'})}</span>}
  {v.msg&&<blockquote>{v.msg}</blockquote>}
  {v.id&&!v.block&&<div className="dashLine">{row.email&&<a href={'mailto:'+row.email+'?subject='+encodeURIComponent('Casa Maëlys del Sol · '+short(row.start)+' – '+short(row.end))}><Mail size={17}/> Open mailprogramma</a>}{row.phone&&<a href={'tel:'+row.phone.replace(/[^+0-9]/g,'')}><Phone size={17}/> Bel gast</a>}</div>}
@@ -111,13 +112,13 @@ export default function Dashboard(){
  const arrival=active.filter(r=>r.status==='Vast'&&r.start>=now).sort((a,b)=>a.start.localeCompare(b.start))[0]
  const types=[['Nieuw','Aanvragen'],['Optie','In optie'],['Vast','Boekingen'],['Blok','Geblokkeerd']]
  const on=(r:Row,d:string)=>r.start<=d&&d<r.end
- const filtered=rows.filter(r=>(date?!closed(r)&&(on(r,date)||r.end===date):filter==='Archief'?past(r):!past(r)&&(filter==='Actief'||filter===r.status))&&[r.name,r.email,r.phone,r.start,r.end,r.note].join(' ').toLowerCase().includes(query.trim().toLowerCase())).sort((a,b)=>filter==='Archief'?b.start.localeCompare(a.start):Number(b.status==='Nieuw')-Number(a.status==='Nieuw')||a.start.localeCompare(b.start))
+ const filtered=rows.filter(r=>(date?!closed(r)&&(on(r,date)||r.end===date):filter==='Archief'?past(r):!past(r)&&(filter==='Actief'||filter===r.status))&&[bookingRef(r.id),r.name,r.email,r.phone,r.start,r.end,r.note].join(' ').toLowerCase().includes(query.trim().toLowerCase())).sort((a,b)=>filter==='Archief'?b.start.localeCompare(a.start):Number(b.status==='Nieuw')-Number(a.status==='Nieuw')||a.start.localeCompare(b.start))
  const choose=(k:string)=>{D('');G(k);Q('')}
  const tabs:any[]=[['Overzicht',LayoutDashboard,'Actief'],['Aanvragen',Inbox,'Nieuw'],['Boekingen',BookOpen,'Actief'],['Kalender',CalendarDays,'Actief'],['Betalingen',Wallet,'Vast'],['Archief',Archive,'Archief'],['Website',PanelTop],['Hoofdfoto’s',Images],['Prijzen',Tags],['Contact',Phone],['E-mails',Mail]]
  const cms=tabs.slice(6,10).some(([t])=>t===view)
  const list=['Aanvragen','Boekingen','Archief','Betalingen'].includes(view)
  const confirmed=rows.filter(x=>x.status==='Vast')
- const paymentRows=confirmed.filter(r=>[r.name,r.email,r.phone].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
+ const paymentRows=confirmed.filter(r=>[bookingRef(r.id),r.name,r.email,r.phone].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
  const received=confirmed.reduce((v,r)=>v+(r.paid||0),0)
  const remaining=confirmed.reduce((v,r)=>v+(r.total==null?0:r.total-(r.paid||0)),0)
  function navigate(t:string,k:string){V(t);choose(k||'Actief');N('');window.scrollTo(0,0)}
@@ -147,11 +148,11 @@ export default function Dashboard(){
  <button className="under" onClick={()=>{M(now.slice(0,7));choose('Actief')}}>Naar deze maand</button>
  </div>{arrival&&<button className="arrival" onClick={()=>open(arrival)}><CalendarDays/>Volgende aankomst<br/>{short(arrival.start)} · {arrival.name}</button>}</div>
  <div className="inbox"><div className="dashLine"><h2>{view==='Betalingen'?'Bevestigde verblijven':date?short(date):filter==='Actief'?'Alle verblijven':filter==='Archief'?'Archief':titles[filter]}</h2>{!list&&<div className="util"><button onClick={()=>choose('Actief')}>Alle actieve</button><button onClick={()=>choose('Archief')}>Archief</button></div>}</div>
- <label className="lookup"><Search size={18}/><input aria-label="Zoek in boekingen" type="search" placeholder="Zoek op naam, e-mail of telefoon" value={query} onChange={e=>Q(e.target.value)}/></label>
+ <label className="lookup"><Search size={18}/><input aria-label="Zoek in boekingen" type="search" placeholder="Naam, boekingsnummer, mail of tel." value={query} onChange={e=>Q(e.target.value)}/></label>
  {date&&<div className="dashLine"><button onClick={()=>add()}>Boek vanaf deze dag</button><button onClick={()=>add(true)}>Blokkeer deze dag</button></div>}
  {!(view==='Betalingen'?paymentRows:filtered).length&&<p className="empty">{rows.length?'Geen resultaten voor deze selectie.':'Nog geen boekingen. Nieuwe aanvragen van de website verschijnen hier automatisch.'}</p>}
  {(view==='Betalingen'?paymentRows:filtered).map(r=><button className="booking" key={r.id} onClick={()=>open(r)}>
- <span className="badge" data-state={r.status}>{titles[r.status]}</span><b>{r.name}</b>
+ <span className="badge" data-state={r.status}>{titles[r.status]}</span><b>{r.name}{!r.block&&<small style={{display:"block"}}>{bookingRef(r.id)}</small>}</b>
  <span>{short(r.start)} – {short(r.end)}</span><span>{nights(r.start,r.end)} {nights(r.start,r.end)===1?'nacht':'nachten'}{!r.block&&' · '+r.n+(r.n==='1'?' gast':' gasten')}</span>
  {!r.block&&r.deposit!=null&&<span>Waarborg {money(r.deposit)} · {r.bondState==='paid'?'ontvangen':r.bondState==='returned'?'terugbetaald':'open'}</span>}{r.total!=null&&<span>Huur {money(r.total)} · Ontvangen {money(r.paid||0)} · Openstaand: {money(r.total-(r.paid||0))}</span>}
  {r.msg&&<span className="excerpt">{r.msg}</span>}<u>Bekijken en wijzigen</u></button>)}</div></div>
