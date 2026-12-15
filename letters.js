@@ -1,3 +1,4 @@
+import {address,hostNote,guideUrl,checkout,welcome} from './guide.js'
 export const sender='info@casamaelysdelsol.be'
 export const ownerInbox='casamaelysdelsol@gmail.com'
 export const home='https://casamaelysdelsol.be'
@@ -7,18 +8,18 @@ const subjects=['We hebben je aanvraag ontvangen','Jouw optie bij Casa Maëlys d
 const bodies=[
 'Bedankt voor je aanvraag voor {gasten} van {aankomst} tot {vertrek}. We kijken de kalender en de prijs na en nemen per mail contact met je op.\n\nJe datums zijn nog niet gereserveerd. Je hoeft nu niets te betalen. Wil je iets wijzigen? Antwoord gerust op deze mail.\n\nInchecken vanaf 14.00 uur op de aankomstdag. Uitchecken uiterlijk om 10.00 uur op de vertrekdag.',
 'We houden {aankomst} tot {vertrek} voor je in optie. Je hoeft nu nog niets te betalen. Bij bevestiging ontvang je de betaalgegevens.',
-'Wat fijn dat je voor Casa Maëlys del Sol kiest! Je boeking voor {gasten} van {aankomst} tot {vertrek} {beslissing}\n\n{directbetaling}\n\n{borgstatus}\n\n{overschrijving}\n\nHuur: {totaal}\nHuur ontvangen: {betaald}\nHuur nog te betalen: {saldo}\n{betaaltermijn}\n\nInchecken kan vanaf 14.00 uur. Uitchecken doe je uiterlijk om 10.00 uur.\n\nVoor je aankomst bezorgen we je de praktische informatie.',
+'Wat fijn dat je voor Casa Maëlys del Sol kiest! Je boeking voor {gasten} van {aankomst} tot {vertrek} {beslissing}\n\n{directbetaling}\n\n{borgstatus}\n\n{overschrijving}\n\nHuur: {totaal}\nHuur ontvangen: {betaald}\nHuur nog te betalen: {saldo}\n{betaaltermijn}\n\nInchecken kan vanaf 14.00 uur. Uitchecken doe je uiterlijk om 10.00 uur.\n\n' + hostNote + '',
 'Je verblijf van {aankomst} tot {vertrek} komt dichterbij. We sturen je graag nog even het overzicht van je betaling.\n\n{directbetaling}\n\nHuur nog te betalen: {saldo}\n{borgstatus}\n\n{betaaltermijn}\n\n{overschrijving}\n\nHeb je intussen al betaald? Dan hoef je niets meer te doen. Bij vragen mag je gewoon op deze mail antwoorden.',
-'Op {aankomst} verwelkomen we je in Villamartín.\n\nAdres: {adres}\nParkeren: {parking}\n\nOp de dag van aankomst kun je vanaf 14.00 uur inchecken. Op de dag van vertrek check je uiterlijk om 10.00 uur uit. We hebben ruimte voor maximaal vier personen. Binnen roken en feesten zijn niet toegestaan. Alleen kleine huisdieren zijn welkom na voorafgaand overleg en akkoord van de eigenaar.\n\nHeb je nog een vraag over je reis? Antwoord gerust op deze mail.',
-'Je kunt op {aankomst} vanaf 14.00 uur naar binnen. Bewaar deze mail voor onderweg.\n\nAdres: {adres}\nSleutels: {sleutels}\nParking: {parking}\nWifi: {wifi}\n\nGeniet van je vakantie onder de Spaanse zon!',
-'We hopen dat je genoten hebt van je verblijf. Op {vertrek} vragen we je om uiterlijk om 10.00 uur uit te checken.\n\n{uitchecken}\n\nAls alles in orde is, krijg je de waarborg binnen enkele dagen na de controle terug.',
+'Op {aankomst} verwelkomen we je in Villamartín.\n\nAdres: {adres}\nParkeren: {parking}\n\nOp de dag van aankomst kun je vanaf 14.00 uur inchecken. Op de dag van vertrek check je uiterlijk om 10.00 uur uit. We hebben ruimte voor maximaal vier personen. Binnen roken en feesten zijn niet toegestaan. Alleen kleine huisdieren zijn welkom na voorafgaand overleg en akkoord van de eigenaar.\n\n' + hostNote + '\n\n' + guideUrl + '\n\nHeb je nog een vraag over je reis? Antwoord gerust op deze mail.',
+welcome,
+'We hopen dat je genoten hebt van je verblijf. Op {vertrek} vragen we je om uiterlijk om 10.00 uur uit te checken.\n\n{uitchecken}\n\nLaat gerust een berichtje achter in ons gastenboek. Bedankt voor jullie verblijf en een goede terugreis!',
 'Bedankt dat je voor Casa Maëlys del Sol koos. We hopen dat je goed bent thuisgekomen.\n\nHoe was je vakantie? Antwoord gerust met je favoriete moment of een tip voor ons. We lezen je bericht graag.',
 'Er is een nieuwe aanvraag van {naam} voor {gasten}.\n\nAankomst: {aankomst}\nVertrek: {vertrek}\nE-mail: {email}\nTelefoon: {telefoon}\n\nBekijk de aanvraag en het bericht in het dashboard: {dashboard}\nDe datums zijn nog vrij.',
 'Bedankt voor je interesse. Helaas kunnen we je aanvraag voor {aankomst} tot {vertrek} niet bevestigen. Laat gerust weten of we andere datums voor je mogen nakijken.',
 'We bevestigen de annulering van je verblijf van {aankomst} tot {vertrek}. Heb je een vraag over de verdere afhandeling? Antwoord gerust op deze mail.',
 '{antwoord}'
 ]
-export const initial={live:false,details:{betaling:'',adres:'',parking:'Ondergrondse privéparking, plaats 75.',sleutels:'',wifi:'',uitchecken:''},templates:subjects.map((subject,i)=>({subject,body:i===8?bodies[i]:'Dag {naam},\n\n'+bodies[i]+(i<=5?'\n\nDe eindschoonmaak van {schoonmaak} betaal je apart ter plaatse aan de sleutelbeheerder (keyholder).':'')+'\n\nZonnige groeten,\nCasa Maëlys del Sol',active:true,days:[0,0,0,30,7,1,1,1,0,0,0,0][i]}))}
+export const initial={live:false,details:{betaling:'',adres:address,parking:'Ondergrondse privéparking, plaats 75.',sleutels:'',wifi:'',uitchecken:checkout},templates:subjects.map((subject,i)=>({subject,body:i===8?bodies[i]:'Dag {naam},\n\n'+bodies[i]+(i<=5?'\n\nDe eindschoonmaak van {schoonmaak} betaal je apart ter plaatse aan de sleutelbeheerder (keyholder).':'')+'\n\nZonnige groeten,\nCasa Maëlys del Sol',active:true,days:[0,0,0,30,7,1,1,1,0,0,0,0][i]}))}
 export const sample={name:'Lotte',n:'2',start:'2027-07-12',end:'2027-07-26',antwoord:"Hier komt je persoonlijke antwoord.",total:1650,paid:0,deposit:300,email:'voorbeeld@example.org'}
 export const tokens=['boekingsstatus','beslissing','directbetaling','telefoon','schoonmaak','borgstatus','betaaltermijn','overschrijving','antwoord','naam','gasten','aankomst','vertrek','email','totaal','waarborg','voorschot','betaald','saldo','dashboard',...Object.keys(initial.details)]
 export const bookingRef=id=>'CMS-'+id.replaceAll('-','').slice(0,12).toUpperCase()
@@ -59,6 +60,8 @@ export function htmlMail(m){
  const intro=secret?'Stel veilig een nieuw wachtwoord in.':m.body.replace(/^Dag [^\n]*\n+/,'').replace(/\s+/g,' ').slice(0,105)
  const paragraphs=m.body.trim().split(/\r?\n\s*\r?\n/).map((part,i)=>{
  let line=esc(part).replace(/\r?\n/g,'<br>').replace(/\b\d{2}\/\d{2}\/\d{4}\b/g,d=>'<strong style="color:#15494a">'+d+'</strong>')
+ if(part===guideUrl)line=link(guideUrl,'Open de gastengids met routes en afvinklijsten')
+ if(m.kind===5&&part.includes('\n'))line=line.replace(/^([^<]+)<br>/,'<strong style="color:#15494a;font-size:18px">$1</strong><br>')
  if(m.contractLink&&part===m.contractLink)line='<a style="display:inline-block;background:#15494a;color:#fff;padding:14px 18px;font-weight:bold;border-radius:8px" href="'+esc(m.contractLink)+'">Contract invullen en ondertekenen</a>'
  if(m.kind===8)line=line.replace(home+'/beheer',link(home+'/beheer','Open het dashboard'))
  if(part.startsWith('Zo maak je het bedrag over'))line='<strong>Zo maak je het bedrag over</strong>'+line.slice('Zo maak je het bedrag over'.length)

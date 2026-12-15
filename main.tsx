@@ -3,7 +3,7 @@ import {createRoot} from 'react-dom/client'
 import {flushSync} from 'react-dom'
 import Site from './site'
 const root=createRoot(document.getElementById('root')!)
-const routes=['','fotos','appartement','omgeving','prijzen','contact','privacy','beheer','beschikbaarheid']
+const routes=['','fotos','appartement','omgeving','prijzen','contact','privacy','beheer','beschikbaarheid','gastengids']
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 const intro=document.querySelector<HTMLElement>('#dawn')!
 let first=!preview&&location.pathname==='/'&&!reduced.matches

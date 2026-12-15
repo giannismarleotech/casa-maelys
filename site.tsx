@@ -1,3 +1,4 @@
+import Guide from './guide-page'
 import Terms from './terms'
 import Arrival from './arrival'
 import {cfg,preview,paint,read} from './content'
@@ -10,7 +11,7 @@ import Contact,{Channels,Chat} from './contact'
 import Dashboard from './dashboard'
 import Stay from './stay'
 import Calendar from './calendar'
-const pages:Record<string,string>={'':'Home',appartement:'Het appartement',fotos:"Foto’s",omgeving:'Omgeving',prijzen:'Prijzen',contact:'Contact',beschikbaarheid:'Beschikbaarheid',beheer:'Beheer',privacy:'Privacybeleid'}
+const pages:Record<string,string>={'':'Home',appartement:'Het appartement',fotos:"Foto’s",omgeving:'Omgeving',prijzen:'Prijzen',contact:'Contact',beschikbaarheid:'Beschikbaarheid',beheer:'Beheer',privacy:'Privacybeleid',gastengids:'Gastengids'}
 const groups:Record<string,number[]>={"Binnen":[63,50,51,7,40,6,49,67,3,4,8,9,10,11,13,19,20,24,30,44,52,58,59],"Buiten":[14,26,61,36,43],"Omgeving":[46,39,42,37,48]}
 
 const all=Object.values(groups).flat()
@@ -96,7 +97,8 @@ export default function Site({p}:{p:string}){
 {p==='omgeving'&&<Places/>}
 {p==='prijzen'&&<><Prices/><Terms/>{rules}</>}
 {p==='contact'&&<Contact/>}
+{p==='gastengids'&&<Guide/>}
 {p==='privacy'&&<section><h2>Je verblijfsaanvraag</h2><p>De verhuurder van Casa Maëlys del Sol gebruikt je naam, e-mailadres, telefoonnummer, reisdata, aantal gasten en eventuele opmerkingen om je vraag te beantwoorden en je verblijf te regelen. Dit gebeurt op jouw verzoek ter voorbereiding en uitvoering van de huurovereenkomst. Zonder contactgegevens kunnen we je aanvraag niet opvolgen.</p><p>Bij goedkeuring vragen we voor het huurcontract ook je adres, identiteitskaart- of paspoortnummer, plaats van ondertekening en handtekening. Deze gegevens staan in de ondertekende PDF. Je kunt je eigen exemplaar na ondertekening downloaden. Beheerders hebben toegang via het dashboard. Het identiteitsnummer en de handtekening worden niet per e-mail verstuurd. Alleen de beheerders zien de aanvragen. De kalender toont uitsluitend bezette periodes. De technische verwerking verloopt via Cloudflare. Voor berichten over je aanvraag en verblijf kunnen we je naam, e-mailadres, telefoonnummer en de relevante boekingsgegevens via Brevo verwerken. We houden de inhoud en verzendstatus van deze berichten bij voor de opvolging van je verblijf. We bewaren aanvragen zolang nodig voor opvolging en afhandeling van je verblijf, en langer wanneer een wettelijke bewaarplicht geldt.</p><h2>Externe diensten</h2><p>Deze website plaatst zelf geen advertentiecookies. De hosting kan noodzakelijke cookies gebruiken voor toegang en beveiliging. Facebook en Google Maps hanteren hun eigen privacybeleid zodra je hun links opent.</p><h2>Je rechten</h2><p>Neem contact op voor inzage, correctie, verwijdering, beperking, overdracht of bezwaar. Je kan ook een klacht indienen bij je lokale toezichthouder of de Spaanse gegevensbeschermingsautoriteit <a href="https://www.aepd.es/">AEPD</a>.</p>{contact}</section>}
 {p==='beschikbaarheid'?<><Arrival/><p>Verhuur vanaf 11 opeenvolgende dagen. Kies je reisdata en stuur ons een vrijblijvende aanvraag. We bevestigen de beschikbaarheid en de prijs per e-mail.</p><Calendar admin={false}/><Terms/></>:p==='contact'?null:<section className="next"><Horizon/><h2>Tot in <em>Villamartín</em></h2><p className="invite">Interesse in een vakantie bij ons? Bekijk de <a href="/prijzen">prijzen</a> of <a href="/contact">stuur ons een berichtje</a>.</p>{book}</section>}</main>
-<footer><div><h2>Casa Maëlys <em>del Sol</em></h2>{contact}</div><div className="links"><a href="/prijzen">Prijzen & huisregels</a><a href="/privacy">Privacybeleid</a><a href="/beheer">Beheer</a><a href="/?intro=1" data-replay="">Intro opnieuw bekijken</a><a className="maker" href="https://marleo.tech"><Sun/><img src="/marleo.svg" alt=""/><span>marleo<span className="gt">.tech</span></span></a></div></footer></>
+<footer><div><h2>Casa Maëlys <em>del Sol</em></h2>{contact}</div><div className="links"><a href="/prijzen">Prijzen & huisregels</a><a href="/gastengids">Gastengids</a><a href="/privacy">Privacybeleid</a><a href="/beheer">Beheer</a><a href="/?intro=1" data-replay="">Intro opnieuw bekijken</a><a className="maker" href="https://marleo.tech"><Sun/><img src="/marleo.svg" alt=""/><span>marleo<span className="gt">.tech</span></span></a></div></footer></>
 }

@@ -194,3 +194,12 @@ dialog.datepop{padding:28px 32px;width:min(94vw,495px);background:var(--paper);c
 .inventory dd li{padding-left:.2em;margin:.32em 0}
 .inventory dd li::marker{color:#ac7122}
 @media(min-width:1050px){.inventory dl{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.guestbook{max-width:760px;margin:auto;color:#153f42;font-size:18px;line-height:1.55}
+.guestbook section{margin:2em 0;padding:1.5em 0;border-top:1px solid #c9ab72}
+.guestbook summary,.guestbook label{cursor:pointer;padding:14px 0;border-bottom:1px solid #153f4226}
+.guestbook summary{font-weight:bold}
+.guestbook label{display:flex;gap:14px;align-items:flex-start}
+.guestbook input[type=checkbox]{flex:none;width:22px;height:22px;margin:3px 0;accent-color:#15494a}
+.guestbook button{margin-top:14px}
+.guestbook details[open]{background:#faf4e5;padding:0 16px 16px}
+.guestbook li{margin-bottom:10px}

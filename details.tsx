@@ -34,7 +34,7 @@ const markets=[
  ['Woensdag','San Miguel de Salinas','Mercadillo semanal, Calle Juan XXIII, San Miguel de Salinas'],
  ['Donderdag','Campoamor bij Cabo Roig','Mercadillo de Campoamor, Calle Fuego, Orihuela Costa'],
  ['Vrijdag','Torrevieja','Mercadillo de Torrevieja, Avenida Delfines Viudes 1, Torrevieja'],
- ['Zaterdag','Playa Flamenca / La Zenia','Mercadillo Playa Flamenca, Calle Nicolás de Bussi, Orihuela Costa'],
+ ['Zaterdag','Playa Flamenca','Mercadillo Playa Flamenca, Calle Nicolás de Bussi, Orihuela Costa'],
  ['Zondag','El Raso · Lemon Tree Market','Lemon Tree Market, Camino del Raso, Guardamar del Segura']
 ]
 export function Places(){
