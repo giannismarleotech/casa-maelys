@@ -23,7 +23,7 @@ export default function Calendar({admin}:{admin:boolean}){
  async function send(action:string,data={}){
  B(true);N('')
  try{const r=await fetch('/api',{method:'POST',headers:{...(admin?{authorization:key}:{}),'Content-Type':'application/json'},body:JSON.stringify({action,start,end,n:count,...data})})
- if(r.ok){if(!admin){D(true);window.scrollTo(0,0);return}N(admin?'Kalender bijgewerkt.':'Aanvraag ontvangen! We nemen per e-mail contact op. Je reservatie is pas definitief na ontvangst van de waarborg.');S('');E('')}
+ if(r.ok){if(!admin){D(true);window.scrollTo(0,0);return}N(admin?'Kalender bijgewerkt.':'Aanvraag ontvangen! We nemen per e-mail contact op. Je reservatie is pas definitief na ondertekening van de overeenkomst en ontvangst van de waarborg.');S('');E('')}
  else N(r.status===409?'Deze periode is inmiddels bezet. Kies andere data.':'Controleer de gegevens en probeer opnieuw.')
  await load()}catch{N('Verbinding mislukt. Controleer of je aanvraag is aangekomen.')}finally{B(false)}
  }
@@ -53,7 +53,7 @@ export default function Calendar({admin}:{admin:boolean}){
 <label>Vraag of opmerking (optioneel)<textarea rows={2} name="msg" maxLength={800}/></label>
 <p className="fine"><a href="/prijzen" target="_blank" rel="noopener">Weekprijzen {cfg.year}</a> · Andere jaren op aanvraag. Na goedkeuring betaal je meteen een terugbetaalbare waarborg van €{cfg.bond} tot en met 28 nachten of €{cfg.longBond} vanaf 29 nachten. De volledige huurprijs blijft verschuldigd. De eindschoonmaak (€{cfg.clean}) betaal je apart ter plaatse aan de sleutelbeheerder (keyholder). <a href="/privacy" target="_blank" rel="noopener">Privacy</a></p></>}
 <button className="cta" disabled={busy||!start||!end||length<minimum||!!conflict}>{busy?'Even geduld…':admin?'Blokkeer periode':'Verstuur aanvraag'}</button>
-{!admin&&<p className="fine">Je betaalt nu niets. Wacht op de mail met betaalgegevens. Na ontvangst van de waarborg bevestigen we je boeking definitief.</p>}<div role="status">{notice}</div></form></div>
+{!admin&&<p className="fine">Je betaalt nu niets. Wacht op de mail met betaalgegevens. Na ondertekening en ontvangst van de waarborg bevestigen we je boeking definitief.</p>}<div role="status">{notice}</div></form></div>
 {admin&&<><h2>Aanvragen en verblijven</h2><p>Bevestig de boeking om de betaalgegevens te versturen.</p>{!rows.length&&'Nog geen aanvragen.'}{rows.map(r=>{const a=JSON.parse(r.info);return <article key={r.id}><b>{r.status} · {fmt(r.start)} – {fmt(r.end)}</b><p>{a.name} {a.n&&' · '+a.n+' gasten'} · {new Date(r.created).toLocaleString('nl-BE')}</p><a href={'mailto:'+a.email}>{a.email}</a><p>{a.msg}</p>{r.status==='Nieuw'&&<button className="cta" disabled={busy} onClick={()=>send('accept',{id:r.id})}>Bevestig</button>} <button style={{borderRadius:8,padding:12,textDecoration:"underline"}} disabled={busy} onClick={()=>confirm('Verwijderen en eventuele blokkering opheffen?')&&send('delete',{id:r.id})}>Verwijder</button></article>})}</>}</>}</>
 }
 

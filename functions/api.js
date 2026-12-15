@@ -1,3 +1,4 @@
+import {contracts,planAgreement} from '../contracts.js'
 import {validPhone} from '../phone.js'
 import {dispatch} from '../dispatch.js'
 import {minimum,duration,estimate,standardRates} from '../pricing.js'
@@ -9,6 +10,11 @@ const db=()=>env.DB
 const reply=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'private, no-store'}})
 if(new URL(req.url).searchParams.has('session'))return session(req,env,reply)
 const admin=()=>active(req,env)
+if(new URL(req.url).searchParams.has('contract')){
+ try{const signing=req.method==='POST'&&req.headers.get('X-Sign')==='1';const response=await contracts(ctx,admin,reply)
+ if(signing&&response.ok)dispatch(ctx)
+ return response}catch{return reply(false,400)}
+}
 if(new URL(req.url).searchParams.has('mails')){
  if(!await admin())return reply(false,403)
  const res=await mailApi(db(),req,reply)
@@ -94,7 +100,7 @@ if(!block){
  cost=estimate(start,end,settings)
  if(!cost)return reply(false,400)
  info.deposit=cost.deposit
- info.clean=settings.clean
+ info.clean=settings.clean;info.extra=settings.extra;info.kwh=settings.kwh
  if(guest){info.total=cost.total;info.autoPrice=true}
 }
 if(!guest){
@@ -112,6 +118,9 @@ if(!guest){
 const check=guest||['Vast','Optie','Blok'].includes(status)
 const key=editing?id:crypto.randomUUID()
 const guard=check?" AND NOT EXISTS (SELECT 1 FROM bookings WHERE "+occupied+" AND start<? AND end>? AND id<>?)":""
+if(!guest){
+ try{await planAgreement(db(),old,info,start,end,status,key,data.issueContract===true)}catch{return reply(false,422)}
+}
 const args=check?[end,start,key]:[]
 const json=JSON.stringify(info)
 const result=editing?

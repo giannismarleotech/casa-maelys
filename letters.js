@@ -37,8 +37,17 @@ export function renderMail(config,i,r,today=new Date().toLocaleDateString('sv-SE
  const values={...config.details,boekingsstatus:openBond?'Bevestiging van je reservatie bij Casa Maëlys del Sol':'Je verblijf bij Casa Maëlys del Sol is definitief bevestigd',beslissing:openBond?'is goedgekeurd. We houden deze dagen graag voor je vrij.':'is definitief bevestigd. We kijken ernaar uit je te verwelkomen in Villamartín!',directbetaling,telefoon:r.phone||"Niet opgegeven",schoonmaak:format(r.clean??90),borgstatus,betaaltermijn,overschrijving,antwoord:r.antwoord,naam:r.name,gasten:r.n+(r.n==='1'?' gast':' gasten'),aankomst:date(r.start),vertrek:date(r.end),email:r.email,totaal:format(r.total),waarborg:format(r.deposit),voorschot:format(r.deposit),betaald:format(r.paid||0),saldo:format(r.total==null?null:r.total-(r.paid||0)),dashboard:home+'/beheer'}
  const missing=new Set()
  const replace=s=>s.replace(/\{([^{}]*)\}/g,(m,k)=>{if(!tokens.includes(k)||!values[k]?.trim()){missing.add(k);return m}return String(values[k])})
+ const pending=r.agreement&&!r.signedAt
+ if(pending){
+ values.boekingsstatus='Je reservatie en huurovereenkomst bij Casa Maëlys del Sol'
+ values.beslissing='is goedgekeurd. We houden de data voor je vrij.'
+ values.borgstatus=values.borgstatus.replace('Zodra we de waarborg ontvangen, bevestigen we je verblijf definitief. ','')
+ }
+ if(r.agreement&&r.signedAt&&openBond)values.boekingsstatus='Je contract is ondertekend · Casa Maëlys del Sol'
  const t=config.templates[i],subject=replace(t.subject).replace(/[\r\n]/g,' '),body=replace(t.body)
- return {kind:i,subject:r.id?subject+' · '+bookingRef(r.id):subject,body,missing:[...missing]}
+ const note=i===2&&r.agreement?(pending?'Vul je huurovereenkomst in en teken via de persoonlijke link. De reservatie is definitief zodra we het ondertekende contract'+(r.deposit?' en de waarborg':'')+' hebben ontvangen. Deel de link niet.':'We hebben je ondertekende overeenkomst ontvangen.'):''
+ const message=note?body.replace(/^(.*?\n\n|$)/s,part=>part+note+'\n\n'):body
+ return {kind:i,subject:r.id?subject+' · '+bookingRef(r.id):subject,body:message,missing:[...missing]}
 }
 export function htmlMail(m){
  const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
@@ -50,6 +59,7 @@ export function htmlMail(m){
  const intro=secret?'Stel veilig een nieuw wachtwoord in.':m.body.replace(/^Dag [^\n]*\n+/,'').replace(/\s+/g,' ').slice(0,105)
  const paragraphs=m.body.trim().split(/\r?\n\s*\r?\n/).map((part,i)=>{
  let line=esc(part).replace(/\r?\n/g,'<br>').replace(/\b\d{2}\/\d{2}\/\d{4}\b/g,d=>'<strong style="color:#15494a">'+d+'</strong>')
+ if(m.contractLink&&part===m.contractLink)line='<a style="display:inline-block;background:#15494a;color:#fff;padding:14px 18px;font-weight:bold;border-radius:8px" href="'+esc(m.contractLink)+'">Contract invullen en ondertekenen</a>'
  if(m.kind===8)line=line.replace(home+'/beheer',link(home+'/beheer','Open het dashboard'))
  if(part.startsWith('Zo maak je het bedrag over'))line='<strong>Zo maak je het bedrag over</strong>'+line.slice('Zo maak je het bedrag over'.length)
  if(part.startsWith('Bedrag voor deze overschrijving:'))line='<strong style="display:block;padding:14px;background:#e8f4ef;color:#153f42;font-size:17px">'+line+'</strong>'

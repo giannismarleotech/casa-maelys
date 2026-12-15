@@ -14,6 +14,14 @@ assert.equal((await login({username:'invalid@example.org',code:'test'})).status,
 assert.equal((await login({code:'bad'})).status,403)
 sessionCookie=(await login({code:'test'})).headers.get('set-cookie').split(';')[0]
 const call=async(body,adm=false,path='')=>onRequest({env,request:new Request('https://localhost/api'+path,{method:body?'POST':'GET',headers:{cookie:adm?sessionCookie:'','content-type':'application/json'},body:JSON.stringify(body)})})
+import {schema,valid} from './maildb.js'
+import {initial,renderMail,htmlMail,sample} from './letters.js'
+import {tick,planned} from './mailworker.js'
+for(const sql of schema)db.exec(sql)
+import {contractSchema} from './contracts.js'
+for(const sql of contractSchema)db.exec(sql)
+db.prepare('INSERT INTO casa_landlord VALUES(1,?)').run(JSON.stringify({name:'Test',address:'Voorbeeldstraat',phone:'Test',email:'beheer@example.org'}))
+db.prepare('UPDATE casa_letters SET config=?').run(JSON.stringify({...initial,details:{betaling:'BE00 0000 0000 0000'}}))
 const a={action:'request',phone:'+32 470 12 34 56',name:'Test',email:'qa@example.com',msg:'',n:'2',start:'2028-01-15',end:'2028-01-26'}
 const get=async()=>await (await call(undefined,true,'?beheer')).json()
 const pub=async()=>await (await call()).json()
@@ -61,10 +69,6 @@ assert.equal((await website(published,true)).status,200)
 assert.equal((await (await website()).json()).settings.clean,100)
 assert.equal((await pub()).length,2)
 console.log('CMS tests passed')
-import {schema,valid} from './maildb.js'
-import {initial,renderMail,htmlMail,sample} from './letters.js'
-import {tick,planned} from './mailworker.js'
-for(const sql of schema)db.exec(sql)
 env.DB.batch=async jobs=>jobs.map(j=>j.run())
 assert(valid(initial))
 const m=(d,admin=true)=>call(d,admin,'?mails')
@@ -89,16 +93,39 @@ const advance=(status,paid)=>post({...update(booking(),status),start:request.sta
 await advance('Optie',0)
 await tick(env)
 assert.equal(sent.length,3)
-config.details.betaling='Voorbeeldrekening'
+config.details.betaling='Voorbeeldrekening BE00 0000 0000 0000'
 db.prepare('UPDATE casa_letters SET config=?').run(JSON.stringify(config))
 await advance('Vast',50)
 await tick(env)
 assert.equal(sent.length,4)
 assert(sent.at(-1).textContent.includes('Wil je de waarborg'))
-assert(sent.at(-1).subject.startsWith('Bevestiging van je reservatie'))
+assert(sent.at(-1).subject.includes('huurovereenkomst'))
+const inviteToken=()=>sent.at(-1).textContent.split('/contract#')[1]?.split(/\s/)[0]
+const contractCall=(action,token,guest)=>call({action,token,guest},false,'?contract')
+const fakeGuest={name:'Lotte Voorbeeld',phone:'+32 470 00 00 00',address:'Voorbeeldstraat 10, 9000 Gent',identity:'DEMO123',place:'Gent',accept:true,ink:[[[0,0],[.2,.2],[.4,.4],[.6,.6],[.8,.8],[1,1]],[[0,1],[1,0]]]}
+const firstLink=inviteToken()
+assert(sent.at(-1).htmlContent.includes("Contract invullen en ondertekenen"))
+assert(firstLink&&sent.at(-1).attachment[0].content.startsWith('JVBER'))
+assert.equal((await contractCall('read',firstLink)).status,200)
+assert.equal((await contractCall('read',firstLink+'a')).status,410)
+assert.equal((await contractCall('sign',firstLink,{...fakeGuest,identity:''})).status,422)
+assert.equal((await contractCall('sign',firstLink,{...fakeGuest,ink:[]})).status,422)
+assert.equal((await contractCall('sign',firstLink,{...fakeGuest,accept:false})).status,422)
 await advance('Vast',100)
 await tick(env)
 assert.equal(sent.length,5)
+assert(!sent.at(-1).subject.includes('definitief'))
+const snapshot=await contractCall('sign',firstLink,fakeGuest)
+assert.equal(snapshot.status,200)
+assert.equal((await contractCall('sign',firstLink,fakeGuest)).status,410)
+const filePath='?contract&booking='+booking().id+'&code='+JSON.parse(booking().info).agreement.code
+assert.equal((await call(undefined,false,filePath)).status,403)
+const stored=await call(undefined,true,filePath)
+assert.equal(stored.status,200)
+assert.deepEqual(await stored.arrayBuffer(),await snapshot.arrayBuffer())
+assert(!booking().info.includes(fakeGuest.identity))
+await tick(env)
+assert(!JSON.stringify(sent).includes(fakeGuest.identity))
 assert(sent.at(-1).subject.includes('definitief bevestigd'))
 assert(!sent.at(-1).textContent.includes('Wil je de waarborg'))
 assert.deepEqual(planned(config,{...sample,status:'Vast'},'2027-06-12'),[3])
@@ -107,7 +134,7 @@ assert.deepEqual(planned(config,{...sample,status:'Geannuleerd'},'2027-07-11'),[
 assert(!htmlMail(renderMail(config,0,{...sample,name:'<img onerror=bad>'})).includes('<img onerror'))
 await tick(env,new Date('2031-07-24T09:00:00Z'))
 await tick(env,new Date('2031-07-24T09:00:00Z'))
-assert.equal(sent.length,6)
+assert.equal(sent.length,7)
 console.log('Mail tests passed')
 
 await login({logout:true})
@@ -240,13 +267,13 @@ await changeLong('Vast',3200)
 await tick(env)
 assert.equal(JSON.parse(recent().info).deposit,500)
 assert(sent.at(-1).textContent.includes('500,00')&&sent.at(-1).textContent.includes('200,00')&&sent.at(-1).textContent.includes('Voorbeeldrekening'))
-assert.equal(sent.at(-1).bcc[0].email,'casamaelysdelsol@gmail.com')
+assert(!sent.at(-1).bcc)
 const after=sent.length
 await changeLong('Vast',3200);await tick(env);assert.equal(sent.length,after)
 await changeLong('Vast',3100);await tick(env);assert.equal(sent.length,after+1)
 await changeLong('Geannuleerd',3100);await tick(env);assert(sent.at(-1).subject.includes('Annulering'))
 assert(!(await pub()).some(r=>r.start===long.start))
-await changeLong('Vast',3100);await tick(env);assert(sent.at(-1).subject.startsWith('Bevestiging van je reservatie'))
+await changeLong('Vast',3100);await tick(env);assert(sent.at(-1).subject.includes('huurovereenkomst'))
 console.log('28/29 nights, override, revised email, cancellation and reconfirmation passed')
 const billNow=(changes,day)=>renderMail(config,2,{...sample,...changes},day).body.replace(/[\s.]/g,'')
 assert(billNow({},'2027-06-11').includes('overschrijving:€300,00(waarborg)'))
@@ -284,7 +311,7 @@ const friends={...privateStay,stayType:'friends',end:'2040-02-05',total:450}
 await post(friends);await tick(env)
 const friendsRow=()=>db.prepare("SELECT * FROM bookings WHERE start='2040-01-01' AND status='Vast'").get()
 assert.equal(JSON.parse(friendsRow().info).deposit,0)
-assert(sent.at(-1).subject.includes('definitief bevestigd'))
+assert(sent.at(-1).subject.includes('huurovereenkomst'))
 assert(sent.at(-1).textContent.includes('geen waarborg'))
 assert(!sent.at(-1).textContent.includes('waarborg van'))
 assert.deepEqual(planned(config,{...friends,paid:450,deposit:0},'2039-12-02'),[])

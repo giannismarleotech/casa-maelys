@@ -1,3 +1,5 @@
+import {base64,signingLink} from './contracts.js'
+import {contractPDF} from './contract-pdf.js'
 import {sendReset} from './recovery.js'
 import {sender,ownerInbox,renderMail,htmlMail,sample} from './letters.js'
 import {eligible,getConfig,unpack} from './maildb.js'
@@ -11,7 +13,7 @@ export function planned(config,b,today){
 }
 export async function tick(env,now=new Date(),instant=false){
  const db=env.DB
- env={DB:db,BREVO_API_KEY:env.BREVO_API_KEY?.trim().replace(/^["']|["']$/g,'').trim()}
+ env={DB:db,ADMIN_HASH:env.ADMIN_HASH,BREVO_API_KEY:env.BREVO_API_KEY?.trim().replace(/^["']|["']$/g,'').trim()}
  await db.prepare('UPDATE casa_letters SET heartbeat=unixepoch(),connected=? WHERE id=1').bind(env.BREVO_API_KEY?1:0).run()
  if(!env.BREVO_API_KEY)return
  await sendReset(env).catch(()=>console.error("Herstelmail mislukt"))
@@ -55,7 +57,11 @@ export async function tick(env,now=new Date(),instant=false){
  }
  subject=(test?'[TEST] ':'')+m.subject;body=m.body
  try{
- const r=await fetch('https://api.brevo.com/v3/smtp/email',{method:'POST',headers:{'api-key':env.BREVO_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({sender:{name:'Casa Maëlys del Sol',email:sender},to:[{email:recipient}],replyTo:{email:ownerInbox},...(!test&&k!==0&&k!==8&&recipient.toLowerCase()!==ownerInbox?{bcc:[{email:ownerInbox}]}:{}),subject,textContent:body,htmlContent:htmlMail({kind:k,subject,body})}),signal:AbortSignal.timeout(12000)})
+ const invitation=!test&&k===2&&b.agreement&&!b.signedAt
+ const contractLink=invitation?await signingLink(env,b):null
+ const textContent=invitation&&body.includes('Deel de link niet.')?body.replace('Deel de link niet.',()=> 'Deel de link niet. De link is 14 dagen geldig.\n\n'+contractLink+'\n\n'):invitation?body+'\n\nPersoonlijke link · 14 dagen geldig\n\n'+contractLink:body
+ const attachment=invitation?[{name:'Casa-Maelys-'+b.agreement.ref+'.pdf',content:base64(contractPDF(b.agreement))}]:undefined
+ const r=await fetch('https://api.brevo.com/v3/smtp/email',{method:'POST',headers:{'api-key':env.BREVO_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({sender:{name:'Casa Maëlys del Sol',email:sender},to:[{email:recipient}],replyTo:{email:ownerInbox},...(!invitation&&!test&&k!==0&&k!==8&&recipient.toLowerCase()!==ownerInbox?{bcc:[{email:ownerInbox}]}:{}),subject,attachment,textContent,htmlContent:htmlMail({kind:k,subject,body:textContent,contractLink})}),signal:AbortSignal.timeout(12000)})
  if(r.ok)await done('Verzonden','Door Brevo aanvaard')
  else {
  const error=await r.json().catch(()=>({}))

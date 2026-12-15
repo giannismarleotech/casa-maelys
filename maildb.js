@@ -34,6 +34,7 @@ export function eligible(k,b){
  if(k===1)return b.status==='Optie'
  if(b.status!=='Vast')return false
  if(k===2)return true
+ if(b.agreement&&!b.signedAt&&[4,5,6,7].includes(k))return false
  return k!==3||(b.total!=null&&(b.total>(b.paid||0)||(b.deposit>0&&!['paid','returned'].includes(b.bondState))))
 }
 export function valid(c){

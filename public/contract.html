@@ -1,0 +1,34 @@
+<!doctype html><html lang="nl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Jouw overeenkomst · Casa Maëlys del Sol</title>
+<style>
+@font-face{font-family:Casa;src:url(/CormorantGaramond_400Regular.woff)}@font-face{font-family:DM;src:url(/DMSans_400Regular.woff)}
+*{box-sizing:border-box}body{margin:0;background:#f8f4eb;color:#153f42;font:16px/1.5 DM,Arial,sans-serif}
+main{width:min(720px,94%);margin:24px auto 55px;background:white;border-top:4px solid #dcb266;padding:clamp(16px,5vw,46px);border-radius:16px}
+header{display:flex;justify-content:space-between;align-items:center;font-size:13px;letter-spacing:1px}
+h1,h2{font:normal clamp(34px,6vw,48px)/1.08 Casa,Georgia;margin:26px 0 16px}h2{font-size:30px}
+article{border-block:1px solid #e6decb;padding:18px 0;white-space:pre-line}p{overflow-wrap:anywhere}
+label{display:block;font-weight:bold;margin:14px 0}input,textarea,button,a{font:inherit;color:inherit}
+input,textarea{display:block;background:white;width:100%;border:1px solid #809794;padding:11px;border-radius:9px}
+button,.download{cursor:pointer;background:#15494a;color:white;padding:13px 20px;display:inline-block;text-decoration:none;border:0;border-radius:26px;font-weight:bold}
+button:hover,.download:hover{background:#286660}button:disabled{opacity:.55}
+#clear{background:white;color:#15494a;text-decoration:underline}
+canvas{width:100%;aspect-ratio:5/2;height:auto;border:1px dashed #829890;border-radius:12px;background:#fffdf9;touch-action:none}
+.check{display:flex;gap:12px;font-weight:normal}.check input{width:22px;height:22px;flex-shrink:0}
+#notice{color:#953d21;font-weight:bold}small{display:block;margin:10px 0}section{padding:16px 18px;background:#eff6f2;border-radius:14px;white-space:pre-line}
+[hidden]{display:none!important}
+</style><main><header><img src="/beelden/casa-mail-v2.png" width="93" height="81" alt="Casa Maëlys del Sol"><span>VILLAMARTÍN</span></header>
+<div id="done" hidden><h1>Bedankt voor je handtekening</h1><p id="result"></p><a class="download" id="copy">Download je ondertekende PDF</a><p>Bewaar je kopie nu. Deze link werkt maar één keer. Sluit het venster als je klaar bent.</p></div>
+<form hidden><h1>Jouw huurovereenkomst</h1><section id="summary"></section><p>Controleer je data en prijzen. Klopt er iets niet? Neem dan vóór het tekenen contact op met de verhuurder.</p>
+<a id="preview" class="download" target="_blank" rel="noopener">Lees de volledige PDF</a>
+<h2>1. Jouw gegevens</h2>
+<label>Volledige naam<input name="name" autocomplete="name" maxlength="90" minlength="2" required></label>
+<label>Straat, huisnummer, postcode, plaats en land<input name="address" maxlength="130" minlength="8" required></label>
+<label>Telefoonnummer<input type="tel" autocomplete="tel" maxlength="40" name="phone" required></label>
+<label>Identiteitskaart- of paspoortnummer<input required autocomplete="off" name="identity" maxlength="32" minlength="4" pattern="[a-zA-Z0-9 \x2d]{4,32}"></label>
+<small>Dit nummer komt in je ondertekende contract. We sturen het niet per mail. <a href="/privacy" target="_blank">Privacy</a></small>
+<h2>2. Voorwaarden</h2><article id="terms"></article>
+<h2>3. Ondertekenen</h2><label>Plaats van ondertekening<input name="place" minlength="2" maxlength="35" required></label>
+<p>Teken hieronder met je vinger of muis.</p><canvas width="1200" height="480" aria-label="Handtekening"></canvas><button type="button" id="clear">Opnieuw tekenen</button>
+<label class="check"><input name="accept" type="checkbox" required>Ik heb de huurovereenkomst en de voorwaarden gelezen. Ik bevestig dat mijn gegevens juist zijn en onderteken de overeenkomst elektronisch.</label>
+<button type="submit">Overeenkomst ondertekenen</button></form>
+<p id="notice" role="status">Je contract wordt geladen…</p><a href="mailto:info@casamaelysdelsol.be">Hulp nodig? Contacteer ons</a></main>
+<script src="/ondertekenen.js" defer></script></html>
