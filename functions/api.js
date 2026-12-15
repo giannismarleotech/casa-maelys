@@ -71,14 +71,21 @@ if(editing){
 const valid=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\d$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().startsWith(s)
 const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'})
 if(!valid(start)||!valid(end)||start>=end||(guest&&(start<today||duration(start,end)<minimum)))return reply(false,400)
-const status=guest?'Nieuw':data.status
+const previous=old?JSON.parse(old.info):{}
+const stayType=guest?'guest':data.stayType??previous.stayType??'guest'
+if(!['guest','friends','own'].includes(stayType))return reply(false,400)
+const own=stayType==='own'
+if(old&&own!==(previous.stayType==='own'))return reply(false,400)
+const waived=stayType==='friends'&&(data.waiveBond??previous.waiveBond??true)===true
+if(waived&&['paid','returned'].includes(previous.bondState))return reply(false,400)
+const status=guest?'Nieuw':own&&data.status!=='Geannuleerd'?'Blok':data.status
 if(!['Nieuw','Vast','Optie','Blok','Afgewezen','Geannuleerd'].includes(status))return reply(false,400)
 const clean=(s,max)=>typeof s==='string'?s.trim().slice(0,max):''
-const block=!guest&&(status==='Blok'||(data.block===true&&status==='Geannuleerd'))
-const name=block?'Privé geblokkeerd':clean(data.name,100),email=block?'':clean(data.email,200),n=block?'':data.n
+const block=!guest&&(own||status==='Blok'||(data.block===true&&status==='Geannuleerd'))
+const name=own?'Eigen verblijf':block?'Privé geblokkeerd':clean(data.name,100),email=block?'':clean(data.email,200),n=block?'':data.n
 if(!block&&(!name||!['1','2','3','4'].includes(n)||(guest&&!email)||(email&&!/^[^\s@?&#]+@[^\s@?&#]+\.[^\s@?&#]+$/.test(email))))return reply(false,400)
 if(guest&&!validPhone(data.phone))return reply(false,400)
-const info={name,email,n,phone:clean(data.phone,40),msg:clean(data.msg,800),revision:crypto.randomUUID()}
+const info={name,email,n,stayType,waiveBond:waived,phone:block?'':clean(data.phone,40),msg:block?'':clean(data.msg,800),revision:crypto.randomUUID()}
 let cost=null
 if(!block){
  const exists=await db().prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='casa_site'").first()
@@ -92,15 +99,15 @@ if(!block){
 }
 if(!guest){
  const amount=x=>x===''||x==null?null:typeof x==='number'&&Number.isFinite(x)&&x>=0&&x<=1000000?Math.round(x*100)/100:NaN
- const total=amount(data.total),paid=amount(data.paid)
+ const total=block?null:amount(data.total),paid=block?null:amount(data.paid)
  const locked=old?.status==='Vast'&&start===old.start&&end===old.end?JSON.parse(old.info):null
- const deposit=block?null:locked?.deposit??cost.deposit
+ const deposit=block?null:waived?0:locked?.waiveBond?cost.deposit:locked?.deposit??cost.deposit
  if(locked?.clean!=null)info.clean=locked.clean
  if(!block&&status==='Vast'&&email&&total==null)return reply(false,400)
  if(!block&&data.autoPrice===true&&total!==cost.total)return reply(false,412)
  info.autoPrice=!block&&data.autoPrice===true
  if(Number.isNaN(deposit)||Number.isNaN(total)||Number.isNaN(paid)||(total!==null&&paid>total))return reply(false,400)
- Object.assign(info,{block,phone:clean(data.phone,40),note:clean(data.note,1500),total,paid,deposit,bondState:['paid','returned'].includes(data.bondState)?data.bondState:'open'})
+ Object.assign(info,{block,note:clean(data.note,1500),total,paid,deposit,bondState:waived?'waived':block?'open':['paid','returned'].includes(data.bondState)?data.bondState:'open'})
 }
 const check=guest||['Vast','Optie','Blok'].includes(status)
 const key=editing?id:crypto.randomUUID()
