@@ -1,13 +1,14 @@
+import {session,active} from '../sessions.js'
+import {mailApi} from '../maildb.js'
 export async function onRequest({request:req,env}){
 const db=()=>env.DB
 const reply=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'private, no-store'}})
-async function admin(){
- const token=req.headers.get('authorization')||''
- if(!token||!env.ADMIN_HASH)return false
- const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))
- return Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')===env.ADMIN_HASH
+if(new URL(req.url).searchParams.has('session'))return session(req,env,reply)
+const admin=()=>active(req,env)
+if(new URL(req.url).searchParams.has('mails')){
+ if(!await admin())return reply(false,403)
+ return mailApi(db(),req,reply)
 }
-
 if(new URL(req.url).searchParams.has('website')){
  const empty={version:'',settings:{}}
  if(req.method==='GET'){
@@ -74,8 +75,9 @@ const info={name,email,n,msg:clean(data.msg,800),revision:crypto.randomUUID()}
 if(!guest){
  const amount=x=>x===''||x==null?null:typeof x==='number'&&Number.isFinite(x)&&x>=0&&x<=1000000?Math.round(x*100)/100:NaN
  const total=amount(data.total),paid=amount(data.paid)
- if(Number.isNaN(total)||Number.isNaN(paid)||(total!==null&&paid>total))return reply(false,400)
- Object.assign(info,{block,phone:clean(data.phone,40),note:clean(data.note,1500),total,paid})
+ const deposit=amount(data.deposit)
+ if(Number.isNaN(deposit)||(total!==null&&deposit>total)||Number.isNaN(total)||Number.isNaN(paid)||(total!==null&&paid>total))return reply(false,400)
+ Object.assign(info,{block,phone:clean(data.phone,40),note:clean(data.note,1500),total,paid,deposit})
 }
 const check=guest||['Vast','Optie','Blok'].includes(status)
 const key=editing?id:crypto.randomUUID()

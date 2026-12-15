@@ -1,0 +1,58 @@
+import {sender,renderMail,htmlMail,sample} from './letters.js'
+import {eligible,getConfig,unpack} from './maildb.js'
+export function planned(config,b,today){
+ if(!config.live||b.status!=='Vast')return []
+ return [3,4,5,6,7].filter(k=>{
+ const t=config.templates[k]
+ const days=(Date.parse(k<6?b.start:b.end)-Date.parse(today))/86400000
+ return t.active&&eligible(k,b)&&days===(k===7?-t.days:t.days)&&(k!==6||b.start<=today)
+ })
+}
+export async function tick(env,now=new Date()){
+ const db=env.DB
+ await db.prepare('UPDATE casa_letters SET heartbeat=unixepoch(),connected=? WHERE id=1').bind(env.BREVO_API_KEY?1:0).run()
+ if(!env.BREVO_API_KEY)return
+ const {config}=await getConfig(db)
+ const clock={timeZone:'Europe/Madrid'}
+ const today=now.toLocaleDateString('sv-SE',clock)
+ const hour=Number(now.toLocaleTimeString('nl-BE',{...clock,hour:'2-digit',hourCycle:'h23'}))
+ await db.prepare("UPDATE casa_outbox SET state='Onzeker',reason='Controleer Brevo voor je opnieuw verstuurt.' WHERE state='Bezig' AND updated<unixepoch()-900").run()
+ if(config.live&&hour>=9&&hour<21){
+ const rows=await db.prepare("SELECT * FROM bookings WHERE status='Vast' AND end>=date(?,'-365 days') AND start<=date(?,'+365 days')").bind(today,today).all()
+ const jobs=[]
+ for(const row of rows.results)for(const k of planned(config,unpack(row),today)){
+ const id=row.id+':'+k+':'+(k<6?row.start:row.end)
+ jobs.push(db.prepare("INSERT OR IGNORE INTO casa_outbox(id,booking,kind,state,created,updated) VALUES(?,?,?,'Wacht',unixepoch(),unixepoch())").bind(id,row.id,k))
+ }
+ if(jobs.length)await db.batch(jobs)
+ }
+ const jobs=await db.prepare("SELECT * FROM casa_outbox WHERE state='Wacht' ORDER BY created LIMIT 10").all()
+ for(const job of jobs.results){
+ const claim=await db.prepare("UPDATE casa_outbox SET state='Bezig',updated=unixepoch() WHERE id=? AND state='Wacht'").bind(job.id).run()
+ if(!claim.meta.changes)continue
+ const k=job.kind,test=!job.booking
+ let recipient=null,subject=null,body=null
+ const done=(status,reason='')=>db.prepare('UPDATE casa_outbox SET state=?,updated=unixepoch(),reason=?,recipient=?,subject=?,body=? WHERE id=?').bind(status,reason,recipient,subject,body,job.id).run()
+ const current=(await getConfig(db)).config
+ const row=test?null:await db.prepare('SELECT * FROM bookings WHERE id=?').bind(job.booking).first()
+ const b=test?sample:row&&unpack(row)
+ if(!test&&(!current.live||!current.templates[k].active||!eligible(k,b)||(!job.manual&&k>=3&&k<=7&&!planned(current,b,today).includes(k)))){
+ await done('Overgeslagen','Status of planning gewijzigd, betaling ontbreekt of mail staat uit.');continue}
+ if(Date.now()/1000-job.created>86400){await done('Overgeslagen','Ouder dan 24 uur. Controleer handmatig.');continue}
+ recipient=(test||k===8)?sender:b.email
+ const m=renderMail(current,k,b)
+ if(!recipient||!/^\S+@\S+\.\S+$/.test(recipient)){await done('Onvolledig','E-mailadres ontbreekt.');continue}
+ if(!test&&m.missing.length){await done('Onvolledig','Vul in: '+m.missing.join(', '));continue}
+ if(k===0&&!job.manual){
+ const sent=await db.prepare("SELECT count(*) n FROM casa_outbox WHERE kind=0 AND state='Verzonden' AND updated>unixepoch()-3600 AND lower(recipient)=lower(?)").bind(recipient).first()
+ if(sent.n>=3){await done('Overgeslagen','Te veel aanvragen binnen één uur.');continue}
+ }
+ subject=(test?'[TEST] ':'')+m.subject;body=m.body
+ try{
+ const r=await fetch('https://api.brevo.com/v3/smtp/email',{method:'POST',headers:{'api-key':env.BREVO_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({sender:{name:'Casa Maëlys del Sol',email:sender},to:[{email:recipient}],replyTo:{email:sender},subject,textContent:body,htmlContent:htmlMail({subject,body})}),signal:AbortSignal.timeout(12000)})
+ if(r.ok)await done('Verzonden','Door Brevo aanvaard')
+ else await done('Mislukt','Brevo HTTP '+r.status+' · controleer afzender en account.')
+ }catch{await done('Onzeker','Controleer de verzendstatus bij Brevo.')}
+ }
+}
+export default {async scheduled(event,env,ctx){ctx.waitUntil(tick(env))}}

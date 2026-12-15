@@ -3,8 +3,14 @@ import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {onRequest} from './functions/api.js'
 const db=new DatabaseSync(':memory:');db.exec(readFileSync('schema.sql','utf8'))
-const env={ADMIN_HASH:Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('test'))).toString('hex'),DB:{prepare:q=>({first:()=>db.prepare(q).get(),run:()=>db.prepare(q).run(),bind:(...args)=>({run:()=>({meta:db.prepare(q).run(...args)}),first:()=>db.prepare(q).get(...args)}),all:()=>({results:db.prepare(q).all()})})}}
-const call=async(body,adm=false,path='')=>onRequest({env,request:new Request('https://localhost/api'+path,{method:body?'POST':'GET',headers:{authorization:adm?'test':'','content-type':'application/json'},body:JSON.stringify(body)})})
+const env={ADMIN_HASH:Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('test'))).toString('hex'),DB:{prepare:q=>({first:()=>db.prepare(q).get(),run:()=>db.prepare(q).run(),bind:(...args)=>({all:()=>({results:db.prepare(q).all(...args)}),run:()=>({meta:db.prepare(q).run(...args)}),first:()=>db.prepare(q).get(...args)}),all:()=>({results:db.prepare(q).all()})})}}
+import {sessions} from './sessions.js'
+for(const sql of sessions)db.exec(sql)
+const login=async data=>onRequest({env,request:new Request('https://localhost/api?session',{method:'POST',headers:{'content-type':'application/json',cookie:sessionCookie},body:JSON.stringify(data)})})
+let sessionCookie=''
+assert.equal((await login({code:'bad'})).status,403)
+sessionCookie=(await login({code:'test'})).headers.get('set-cookie').split(';')[0]
+const call=async(body,adm=false,path='')=>onRequest({env,request:new Request('https://localhost/api'+path,{method:body?'POST':'GET',headers:{cookie:adm?sessionCookie:'','content-type':'application/json'},body:JSON.stringify(body)})})
 const a={action:'request',name:'Test',email:'qa@example.com',msg:'',n:'2',start:'2028-01-21',end:'2028-01-26'}
 const get=async()=>await (await call(undefined,true,'?beheer')).json()
 const pub=async()=>await (await call()).json()
@@ -49,3 +55,50 @@ assert.equal((await website(published,true)).status,200)
 assert.equal((await (await website()).json()).settings.clean,100)
 assert.equal((await pub()).length,2)
 console.log('CMS tests passed')
+import {schema,valid} from './maildb.js'
+import {initial,renderMail,htmlMail,sample} from './letters.js'
+import {tick,planned} from './mailworker.js'
+for(const sql of schema)db.exec(sql)
+env.DB.batch=async jobs=>jobs.map(j=>j.run())
+assert(valid(initial))
+const m=(d,admin=true)=>call(d,admin,'?mails')
+assert.equal((await m(undefined,false)).status,403)
+const config=structuredClone(initial)
+config.live=true
+const saveCfg={action:'save',config,version:''}
+assert.equal((await m(saveCfg)).status,428)
+const sent=[]
+globalThis.fetch=async (url,opt)=>{sent.push(JSON.parse(opt.body));return Response.json({messageId:'demo'})}
+env.BREVO_API_KEY='local-test'
+await tick(env)
+assert.equal((await m(saveCfg)).status,200)
+assert.equal((await m(saveCfg)).status,409)
+const request={...a,start:'2031-07-12',end:'2031-07-19'}
+await post(request,false)
+await tick(env)
+await tick(env)
+assert.equal(sent.length,2)
+const booking=()=>db.prepare("SELECT * FROM bookings WHERE start='2031-07-12'").get()
+const advance=(status,paid)=>post({...update(booking(),status),start:request.start,end:request.end,deposit:100,paid})
+await advance('Optie',0)
+await tick(env)
+assert.equal(sent.length,2)
+assert.equal(db.prepare('SELECT state FROM casa_outbox WHERE kind=1').get().state,'Onvolledig')
+await advance('Vast',50)
+await tick(env)
+assert.equal(sent.length,2)
+await advance('Vast',100)
+await tick(env)
+assert.equal(sent.length,3)
+assert.deepEqual(planned(config,{...sample,status:'Vast'},'2027-06-12'),[3])
+assert.deepEqual(planned(config,{...sample,status:'Vast',paid:915},'2027-06-12'),[])
+assert.deepEqual(planned(config,{...sample,status:'Geannuleerd'},'2027-07-11'),[])
+assert(!htmlMail(renderMail(config,0,{...sample,name:'<img onerror=bad>'})).includes('<img onerror'))
+await tick(env,new Date('2031-07-20T09:00:00Z'))
+await tick(env,new Date('2031-07-20T09:00:00Z'))
+assert.equal(sent.length,4)
+console.log('Mail tests passed')
+
+await login({logout:true})
+assert.equal((await m()).status,403)
+console.log('Session tests passed')

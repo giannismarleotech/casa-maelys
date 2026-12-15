@@ -1,0 +1,62 @@
+import {initial,tokens,sender,renderMail,sample} from './letters.js'
+export const schema=[
+ 'CREATE TABLE IF NOT EXISTS casa_letters(id INTEGER PRIMARY KEY, version TEXT, config TEXT, heartbeat INTEGER DEFAULT 0, connected INTEGER DEFAULT 0)',
+ "INSERT OR IGNORE INTO casa_letters(id,version,config) VALUES(1,'','{}')",
+ "CREATE TABLE IF NOT EXISTS casa_outbox(id TEXT PRIMARY KEY,booking TEXT,kind INTEGER,state TEXT,created INTEGER,updated INTEGER,recipient TEXT,subject TEXT,body TEXT,reason TEXT, manual INTEGER DEFAULT 0)",
+ "CREATE INDEX IF NOT EXISTS casa_outbox_state ON casa_outbox(state,created)",
+ "CREATE TRIGGER IF NOT EXISTS casa_clear AFTER DELETE ON bookings BEGIN DELETE FROM casa_outbox WHERE booking=OLD.id; END",
+ ...['INSERT','UPDATE'].map(op=>{
+ const add=(k,cond)=>"INSERT OR IGNORE INTO casa_outbox(id,booking,kind,state,created,updated) SELECT NEW.id||':"+k+"',NEW.id,"+k+",'Wacht',unixepoch(),unixepoch() WHERE "+cond+" AND json_extract((SELECT config FROM casa_letters WHERE id=1),'$.templates["+k+"].active')=1;"
+ const fresh=op==='INSERT'
+ return "CREATE TRIGGER IF NOT EXISTS casa_notify_"+op+" AFTER "+op+" ON bookings WHEN json_extract((SELECT config FROM casa_letters WHERE id=1),'$.live')=1 BEGIN "+
+ (fresh?add(0,"NEW.status='Nieuw'")+add(8,"NEW.status='Nieuw'"):'')+
+ add(1,"NEW.status='Optie'"+(fresh?'':" AND OLD.status<>'Optie'"))+
+ add(2,"NEW.status='Vast' AND json_extract(NEW.info,'$.paid')>0 AND json_extract(NEW.info,'$.paid')>=coalesce(json_extract(NEW.info,'$.deposit'),0)"+(fresh?'':" AND (OLD.status<>'Vast' OR coalesce(json_extract(OLD.info,'$.paid'),0)<>json_extract(NEW.info,'$.paid') OR coalesce(json_extract(OLD.info,'$.deposit'),0)<>coalesce(json_extract(NEW.info,'$.deposit'),0))"))+" END"
+ })]
+export const getConfig=async db=>{
+ const r=await db.prepare('SELECT * FROM casa_letters WHERE id=1').first()
+ return {config:r.version?JSON.parse(r.config):initial,version:r.version,connected:!!r.connected&&Date.now()/1000-r.heartbeat<900,heartbeat:r.heartbeat}
+}
+export const unpack=b=>({...JSON.parse(b.info),id:b.id,status:b.status,start:b.start,end:b.end})
+export function eligible(k,b){
+ if(!b||b.block)return false
+ if(k===0||k===8)return b.status==='Nieuw'
+ if(k===1)return b.status==='Optie'
+ if(b.status!=='Vast')return false
+ if(k===2)return b.paid>0&&(!b.deposit||b.paid>=b.deposit)
+ return k!==3||b.total>(b.paid||0)
+}
+export function valid(c){
+ const str=(s,max)=>typeof s==='string'&&s.length<=max
+ return c&&typeof c.live==='boolean'&&Object.keys(initial.details).every(k=>str(c.details?.[k],2000))&&Array.isArray(c.templates)&&c.templates.length===9&&c.templates.every(t=>t&&str(t.subject,150)&&t.subject.trim()&&!/[\r\n]/.test(t.subject)&&str(t.body,6000)&&t.body.trim()&&typeof t.active==='boolean'&&Number.isInteger(t.days)&&t.days>=0&&t.days<=365&&![t.subject,t.body].some(s=>/[{}]/.test(s.replace(/\{([^{}]*)\}/g,(m,k)=>tokens.includes(k)?'':m))))
+}
+export async function mailApi(db,req,reply){
+ const state=await getConfig(db)
+ if(req.method==='GET'){
+ const id=new URL(req.url).searchParams.get('booking')
+ const rows=id?await db.prepare('SELECT * FROM casa_outbox WHERE booking=? ORDER BY created DESC').bind(id).all():await db.prepare('SELECT * FROM casa_outbox ORDER BY created DESC LIMIT 100').all()
+ return reply({...state,logs:rows.results})
+ }
+ if(req.method!=='POST'||req.headers.get('content-type')!=='application/json')return reply(false,400)
+ const d=await req.json().catch(()=>null)
+ if(!d||d.version!==state.version)return reply(false,409)
+ if(d.action==='save'){
+ if(!valid(d.config)||JSON.stringify(d.config).length>95000)return reply(false,400)
+ if(d.config.live&&!state.connected&&!state.config.live)return reply(false,428)
+ const version=crypto.randomUUID()
+ const r=await db.prepare('UPDATE casa_letters SET config=?,version=? WHERE id=1 AND version=?').bind(JSON.stringify(d.config),version,d.version).run()
+ return r.meta.changes?reply({version}):reply(false,409)
+ }
+ if(!state.connected)return reply(false,428)
+ let booking=null,kind=d.kind
+ if(d.action==='resend'){
+ if(!state.config.live)return reply(false,428)
+ const log=await db.prepare('SELECT * FROM casa_outbox WHERE id=?').bind(d.id).first()
+ if(!log?.booking||['Wacht','Bezig'].includes(log.state))return reply(false,400)
+ const b=await db.prepare('SELECT * FROM bookings WHERE id=?').bind(log.booking).first()
+ booking=log.booking;kind=log.kind
+ if(!b||!eligible(kind,unpack(b))||renderMail(state.config,kind,unpack(b)).missing.length)return reply(false,422)
+ }else if(d.action!=='test'||!Number.isInteger(kind)||kind<0||kind>8)return reply(false,400)
+ const r=await db.prepare("INSERT INTO casa_outbox(id,booking,kind,state,created,updated,manual) SELECT ?,?,?,'Wacht',unixepoch(),unixepoch(),1 WHERE NOT EXISTS(SELECT 1 FROM casa_outbox WHERE booking IS ? AND kind=? AND (state IN ('Wacht','Bezig') OR updated>unixepoch()-60))").bind(crypto.randomUUID(),booking,kind,booking,kind).run()
+ return reply(true,r.meta.changes?200:429)
+}

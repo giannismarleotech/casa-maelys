@@ -1,4 +1,6 @@
 import {useEffect,useRef,useState} from 'react'
+import Mailbox from './mailbox'
+import Login from './login'
 import Studio from './studio'
 import {LayoutDashboard,Inbox,BookOpen,Wallet,Archive,PanelTop,Images,Tags,Sun,ExternalLink,CalendarDays,Lock,Mail,Phone,Plus,RefreshCw,LogOut,X,Search} from 'lucide-react'
 import {short,today,nights} from './stay'
@@ -15,7 +17,7 @@ function unpack(row:Row){
  const block=!!info.block||row.status==='Blok'||(!info.n&&info.name==='Handmatig geblokkeerd')
  return {...info,...row,block,status:block&&row.status==='Vast'?'Blok':row.status,before:row.status,previous:row.info}
 }
-function Editor({row,close,save,busy,error}:any){
+function Editor({history,row,close,save,busy,error}:any){
  const ref=useRef<HTMLDialogElement>(null)
  const [v,V]=useState<Row>(row)
  useEffect(()=>{ref.current?.showModal()},[])
@@ -26,7 +28,7 @@ function Editor({row,close,save,busy,error}:any){
  const states=v.block?['Blok','Geannuleerd']:['Nieuw','Optie','Vast','Afgewezen','Geannuleerd']
  const debt=v.total!==''&&v.total!=null?Number(v.total)-Number(v.paid||0):null
  return <dialog ref={ref} className="editBooking" onCancel={e=>{e.preventDefault();if(!busy)close()}} aria-label="Verblijf beheren">
- <form onSubmit={e=>{e.preventDefault();save({...v,action:v.id?'update':'create',total:v.total==null||v.total===''?null:Number(v.total),paid:v.paid==null||v.paid===''?null:Number(v.paid)})}}>
+ <form onSubmit={e=>{e.preventDefault();save({...v,deposit:v.deposit==null||v.deposit===''?null:Number(v.deposit),action:v.id?'update':'create',total:v.total==null||v.total===''?null:Number(v.total),paid:v.paid==null||v.paid===''?null:Number(v.paid)})}}>
  <div className="dashLine"><h2>{v.block?'Periode blokkeren':v.id?'Verblijf beheren':'Boeking toevoegen'}</h2><button type="button" disabled={busy} onClick={close} aria-label="Sluiten"><X/></button></div>
  {v.created&&<span>Ontvangen op {new Date(v.created).toLocaleString('nl-BE',{timeZone:'Europe/Madrid'})}</span>}
  {v.msg&&<blockquote>{v.msg}</blockquote>}
@@ -37,6 +39,9 @@ function Editor({row,close,save,busy,error}:any){
  {!v.block&&<>{field('Naam gast','name','text',{required:true,maxLength:100})}<div className="dashPair">{field('E-mailadres','email','email',{maxLength:200})}{field('Telefoon','phone','tel',{maxLength:40})}</div>
  <label>Gasten<select value={v.n} onChange={e=>V({...v,n:e.target.value})}>{[1,2,3,4].map(n=><option key={n}>{n}</option>)}</select></label>
  <div className="dashPair">{field('Totaal excl. waarborg (€)','total','number',{step:0.01,min:0,max:1000000})}{field('Al ontvangen (€)','paid','number',{step:0.01,min:0,max:1000000})}</div>
+ {field('Afgesproken voorschot (€)','deposit','number',{step:0.01,min:0,max:v.total||1000000})}
+ <div className="dashHint">Bij actieve e-mails verstuurt In optie de betaalinstructies. Bevestigd verstuurt de bevestiging zodra je een betaling registreert die het voorschot dekt.</div>
+ {v.id&&<button type="button" className="under" onClick={()=>history(row.id)}>E-mailgeschiedenis bekijken</button>}
  <div className="dashHint">{debt!==null&&(debt<0?'Ontvangen bedrag is hoger dan het totaal. ':'Nog te betalen: '+money(debt)+' ')}Handmatige registratie. Er wordt geen betaling uitgevoerd.</div></>}
  {field('Interne notitie','note','area',{maxLength:1500,rows:2})}
  {error&&<div role="alert">{error}</div>}
@@ -46,20 +51,33 @@ function Editor({row,close,save,busy,error}:any){
  </form></dialog>
 }
 export default function Dashboard(){
+ const [mailId,MI]=useState('')
  const [view,V]=useState('Overzicht')
  const [token,T]=useState(''),[rows,R]=useState<Row[]>([]),[ready,A]=useState(false),[busy,B]=useState(false),[notice,N]=useState(''),[error,F]=useState(''),[edit,E]=useState<Row|null>(null),[filter,G]=useState('Actief'),[query,Q]=useState(''),[date,D]=useState(''),[month,M]=useState(today().slice(0,7)),[sync,Y]=useState('')
  const seq=useRef(0)
- function logout(){seq.current++;T('');A(false);R([]);E(null);B(false);F('');N('');Q('');D('');G('Actief')}
- async function refresh(code=token){
+ function logout(){seq.current++;V('Overzicht');MI('');T('');A(false);R([]);E(null);B(false);F('');N('');Q('');D('');G('Actief')}
+ async function authenticate(data:any){
+ return fetch('/api?session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+ }
+ async function signout(){
+ try{const r=await authenticate({logout:true});if(!r.ok)throw Error();logout()}catch{alert('Afmelden mislukt. Controleer je verbinding en probeer opnieuw.')}
+ }
+ async function enter(code:string){
+ B(true);N('')
+ try{const r=await authenticate({code});if(!r.ok){N(r.status===429?'Te veel pogingen. Probeer over 15 minuten opnieuw.':r.status===403?'De beheercode klopt niet. Probeer opnieuw.':'Aanmelden lukt momenteel niet.');return}await refresh(false)}
+ catch{N('Controleer je verbinding en probeer opnieuw.')}finally{B(false)}
+ }
+ useEffect(()=>{document.title='Beheer | Casa Maëlys del Sol';refresh(true)},[])
+ async function refresh(silent=false){
  const id=++seq.current
  try{
- const r=await fetch('/api?beheer',{headers:{authorization:code},cache:'no-store'})
+ const r=await fetch('/api?beheer',{cache:'no-store'})
  if(id!==seq.current)return
- if(r.status===403){logout();N('Ongeldige beheercode. Probeer opnieuw.');return}
+ if(r.status===403){logout();if(!silent)N('Je sessie is verlopen. Meld je opnieuw aan.');return}
  if(!r.ok)throw Error()
  const list=(await r.json()).map(unpack)
  if(id!==seq.current)return
- R(list);T(code);A(true);Y(new Date().toLocaleTimeString('nl-BE'));N(x=>x.startsWith('Niet bijgewerkt')||x.startsWith('Ongeldige')?'':x)
+ R(list);T("session");A(true);Y(new Date().toLocaleTimeString('nl-BE'));N(x=>x.startsWith('Niet bijgewerkt')||x.startsWith('Ongeldige')?'':x)
  }catch{if(id===seq.current)N('Niet bijgewerkt. Controleer je verbinding en probeer opnieuw.')}
  }
  useEffect(()=>{if(!token)return
@@ -73,13 +91,13 @@ export default function Dashboard(){
  async function save(data:Row){
  B(true);F('')
  try{
- const r=await fetch('/api',{method:'POST',headers:{authorization:token,'Content-Type':'application/json'},body:JSON.stringify(data)})
+ const r=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
  if(r.status===403){logout();return}
  if(!r.ok){F(r.status===409?'Deze nachten zijn al bezet. Controleer de kalender.':r.status===412?'Ondertussen gewijzigd. Sluit en open de boeking opnieuw.':'Controleer de datums, gastgegevens en bedragen.');await refresh();return}
  E(null);Q('');D('');V(past(data)?'Archief':'Overzicht');G(past(data)?'Archief':'Actief');M(data.start.slice(0,7));N(data.action==='delete'?'Registratie verwijderd.':'Opgeslagen. De kalender is bijgewerkt.');await refresh()
  }catch{F('Geen verbinding. Controleer het overzicht voor je opnieuw opslaat.')}finally{B(false)}
  }
- if(!ready)return <div className="owner entry"><form className="loginBox" onSubmit={async e=>{e.preventDefault();B(true);await refresh(String(new FormData(e.currentTarget).get('code')).trim());B(false)}}><small><Lock size={16}/> Privé · Casa Maëlys</small><h1>Casa Maëlys</h1><p>Beheer je verblijven en website.</p><label>Beheercode<input name="code" type="password" autoComplete="current-password" required/></label><button className="cta" disabled={busy}>{busy?'Even geduld…':'Aanmelden'}</button><div role="status">{notice}</div></form></div>
+ if(!ready)return <Login enter={enter} busy={busy} notice={notice}/>
  const now=today(),first=new Date(month+'-01T00:00Z')
  const change=(n:number)=>{M(iso(new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+n,1))).slice(0,7));D('')}
  const active=rows.filter(x=>!past(x))
@@ -88,8 +106,8 @@ export default function Dashboard(){
  const on=(r:Row,d:string)=>r.start<=d&&d<r.end
  const filtered=rows.filter(r=>(date?!closed(r)&&(on(r,date)||r.end===date):filter==='Archief'?past(r):!past(r)&&(filter==='Actief'||filter===r.status))&&[r.name,r.email,r.phone,r.start,r.end,r.note].join(' ').toLowerCase().includes(query.trim().toLowerCase())).sort((a,b)=>filter==='Archief'?b.start.localeCompare(a.start):Number(b.status==='Nieuw')-Number(a.status==='Nieuw')||a.start.localeCompare(b.start))
  const choose=(k:string)=>{D('');G(k);Q('')}
- const tabs:any[]=[['Overzicht',LayoutDashboard,'Actief'],['Aanvragen',Inbox,'Nieuw'],['Boekingen',BookOpen,'Actief'],['Kalender',CalendarDays,'Actief'],['Betalingen',Wallet,'Vast'],['Archief',Archive,'Archief'],['Website',PanelTop],['Hoofdfoto’s',Images],['Prijzen',Tags],['Contact',Phone]]
- const cms=tabs.slice(6).some(([t])=>t===view)
+ const tabs:any[]=[['Overzicht',LayoutDashboard,'Actief'],['Aanvragen',Inbox,'Nieuw'],['Boekingen',BookOpen,'Actief'],['Kalender',CalendarDays,'Actief'],['Betalingen',Wallet,'Vast'],['Archief',Archive,'Archief'],['Website',PanelTop],['Hoofdfoto’s',Images],['Prijzen',Tags],['Contact',Phone],['E-mails',Mail]]
+ const cms=tabs.slice(6,10).some(([t])=>t===view)
  const list=['Aanvragen','Boekingen','Archief','Betalingen'].includes(view)
  const confirmed=rows.filter(x=>x.status==='Vast')
  const paymentRows=confirmed.filter(r=>[r.name,r.email,r.phone].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
@@ -101,9 +119,10 @@ export default function Dashboard(){
  <div className="navscroll">{tabs.map(([t,Icon,k],i)=><button key={t} aria-current={view===t?'page':undefined} onClick={()=>navigate(t,k)}><Icon size={19}/>{t}{i===1&&<b>{active.filter(x=>x.status==='Nieuw').length}</b>}</button>)}</div>
  <a href="/" target="_blank" rel="noopener"><ExternalLink size={17}/>Website bekijken</a></div>
  <div className="desk">
- <div className="dashLine topbar"><div><small>Casa Maëlys del Sol</small><h1>{view}</h1></div><div className="util"><button onClick={()=>refresh()}><RefreshCw size={17}/>Vernieuwen</button><button onClick={()=>{if(!document.querySelector('.studio .cta:enabled')||confirm('Afmelden en niet-gepubliceerde wijzigingen verliezen?')){logout();V('Overzicht')}}}><LogOut size={17}/>Afmelden</button></div></div>
+ <div className="dashLine topbar"><div><small>Casa Maëlys del Sol</small><h1>{view}</h1></div><div className="util"><button onClick={()=>refresh()}><RefreshCw size={17}/>Vernieuwen</button><button onClick={()=>{if(!document.querySelector('.studio .cta:enabled')||confirm('Afmelden en niet-gepubliceerde wijzigingen verliezen?')){signout()}}}><LogOut size={17}/>Afmelden</button></div></div>
  <div hidden={!cms}><Studio token={token} mode={cms?view:'Contact'}/></div>
- {!cms&&<>
+ <div hidden={view!=='E-mails'}><Mailbox active={view==='E-mails'} token={token} rows={rows} open={open} booking={mailId} clear={()=>MI('')}/></div>
+ {!cms&&view!=='E-mails'&&<>
  <div className="dashLine"><span>Bijgewerkt om {sync}</span><div className="util"><button className="cta" onClick={()=>add()}><Plus size={18}/>Boeking toevoegen</button><button onClick={()=>add(true)}><Lock size={16}/>Blokkeren</button></div></div>
  {notice&&<p role="status">{notice}</p>}
   {view==='Betalingen'&&<div className="ledger"><div>Ontvangen<strong>{money(received)}</strong></div><div>Openstaand<strong>{money(remaining)}</strong></div><div>Zonder totaalbedrag<strong>{confirmed.filter(r=>r.total==null).length}</strong></div><p>Alle bevestigde verblijven, ook eerdere. Klik op een verblijf om een betaling te registreren. Exclusief waarborg.</p></div>}
@@ -129,6 +148,6 @@ export default function Dashboard(){
  {r.total!=null&&<span>Verblijf {money(r.total)} · Ontvangen {money(r.paid||0)} · Openstaand: {money(r.total-(r.paid||0))}</span>}
  {r.msg&&<span className="excerpt">{r.msg}</span>}<u>Bekijken en wijzigen</u></button>)}</div></div>
  </>}
- {edit&&<Editor row={edit} close={()=>E(null)} busy={busy} save={save} error={error}/>}</div></div>
+ {edit&&<Editor history={(id:string)=>{E(null);MI(id);V('E-mails')}} row={edit} close={()=>E(null)} busy={busy} save={save} error={error}/>}</div></div>
 }
 

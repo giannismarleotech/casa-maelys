@@ -47,7 +47,7 @@ export default function Studio({token,mode}:any){
  if(!confirm('Alle wijzigingen op de openbare website publiceren?'))return
  B(true)
  try{
- const r=await fetch('/api?website',{method:'POST',headers:{authorization:token,'Content-Type':'application/json'},body:JSON.stringify({settings:draft,version:saved.version})})
+ const r=await fetch('/api?website',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({settings:draft,version:saved.version})})
  if(!r.ok){N(r.status===409?'Iemand anders heeft gepubliceerd. Herlaad het dashboard en controleer de wijzigingen.':r.status===403?'Meld je opnieuw aan.':'Controleer prijzen, links en lege teksten. Geen wijzigingen gepubliceerd.');return}
  S({settings:draft,version:(await r.json()).version});N('Gepubliceerd. Open de website om het resultaat te bekijken.')
  }catch{N('Verbinding onderbroken. Controleer de website.')}finally{B(false)}
