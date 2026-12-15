@@ -1,4 +1,5 @@
 export const sender='info@casamaelysdelsol.be'
+export const ownerInbox='casamaelysdelsol@gmail.com'
 export const home='https://casamaelysdelsol.be'
 export const names=['Aanvraag ontvangen','Optie en waarborg','Boeking bevestigd','Openstaand saldo','Praktische informatie','Aankomst','Vertrek','Bedankt en feedback','Melding aan eigenaar','Aanvraag afgewezen','Annulering','Persoonlijk antwoord']
 export const triggers=['Nieuwe aanvraag','Status In optie','Bevestigd en waarborg ontvangen','voor aankomst','voor aankomst','voor aankomst','voor vertrek','na vertrek','Nieuwe aanvraag · naar eigenaar','Status Afgewezen','Status Geannuleerd','Vanuit de boekingsfiche']
@@ -49,6 +50,6 @@ export function htmlMail(m){
  const card=row(table(top),'padding:14px 6%;border-top:4px solid #dfaa57;border-bottom:1px solid #f0dfc7')+
  row('<h1 style="font:normal 27px/33px Georgia,serif;color:#153f42;margin:0 0 18px;overflow-wrap:anywhere">'+esc(m.subject)+'</h1>'+paragraphs,'padding:22px 6% 6px;word-wrap:break-word')+
  (banner?row('<img src="'+home+'/beelden/terras-mail-v2.jpg" width="600" alt="Het zonneterras van Casa Maëlys" style="border:0;display:block;width:100%;height:auto;max-width:600px">','line-height:0;font-size:0'):'')+
- row('<a href="'+home+'" style="color:#ffe5af;text-decoration:none;font:20px/28px Georgia,serif">Casa Maëlys del Sol</a><br><a style="color:#ffffff;font:14px/26px Arial,sans-serif" href="mailto:'+sender+'">'+sender+'</a>','padding:18px 10px;text-align:center','#153f42')
+ row('<a href="'+home+'" style="color:#ffe5af;text-decoration:none;font:20px/28px Georgia,serif">Casa Maëlys del Sol</a><br><a style="color:#ffffff;font:14px/26px Arial,sans-serif" href="mailto:'+ownerInbox+'">'+ownerInbox+'</a>','padding:18px 10px;text-align:center','#153f42')
  return '<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+esc(m.subject)+'</title></head><body style="margin:0;padding:0;background:#f8f3e9;-webkit-text-size-adjust:100%"><div style="display:none;max-height:0;overflow:hidden;mso-hide:all">'+esc(intro)+'</div>'+table(row('<!--[if mso]><table role="presentation" width="600" align="center"><tr><td><![endif]-->'+table(card,'max-width:600px;margin:0 auto;text-align:left;')+'<!--[if mso]></td></tr></table><![endif]-->','padding:8px;text-align:center','#f8f3e9'))+'</body></html>'
 }

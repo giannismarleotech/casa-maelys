@@ -110,7 +110,7 @@ sessionCookie=(await login({code:'test'})).headers.get('set-cookie').split(';')[
 const version=(await (await m()).json()).version
 assert.equal((await m({action:'test',version,kind:1})).status,200)
 await tick(env)
-assert.equal(sent.at(-1).to[0].email,'info@casamaelysdelsol.be')
+assert.equal(sent.at(-1).to[0].email,'casamaelysdelsol@gmail.com')
 assert(sent.at(-1).subject.startsWith('[TEST]'))
 globalThis.fetch=async()=>Response.json({}, {status:401})
 assert.equal((await m({action:'test',version,kind:4})).status,200)
@@ -163,6 +163,8 @@ assert.equal(liveCall.status,200)
 assert.equal(wait.length,1)
 await Promise.all(wait)
 assert(sent.some(x=>x.textContent.includes('01/02/2035')&&x.to[0].email===a.email))
+assert(sent.some(x=>x.to[0].email==='casamaelysdelsol@gmail.com'&&x.subject.includes('Nieuwe aanvraag')))
+assert(sent.some(x=>x.to[0].email===a.email&&x.replyTo?.email==='casamaelysdelsol@gmail.com'&&x.sender.email==='info@casamaelysdelsol.be'))
 console.log('Direct delivery, cancellation and reply tests passed')
 import {schedule,scheduleTable,heartbeatTable} from './scheduler.js'
 import {onRequest as runSchedule} from './functions/mail-run.js'

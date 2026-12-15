@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react'
-import {sender,initial,triggers,names,renderMail,htmlMail,sample,tokens} from './letters.js'
+import {sender,ownerInbox,initial,triggers,names,renderMail,htmlMail,sample,tokens} from './letters.js'
 const labels:any={betaling:'Betaalinstructies en termijn',adres:'Volledig aankomstadres',parking:'Parkeerinstructies',sleutels:'Sleuteloverdracht',wifi:'Wifi-instructies',uitchecken:'Vertrekinstructies'}
 export default function Mailbox({token,rows,open,active,booking,clear}:any){
  const [saved,S]=useState<any>(),[draft,D]=useState<any>(),[index,I]=useState(0),[tab,T]=useState(0),[notice,N]=useState(''),[busy,B]=useState(false),[filter,F]=useState(''),[logs,L]=useState<any[]>([]),[preview,P]=useState('')
@@ -30,7 +30,7 @@ export default function Mailbox({token,rows,open,active,booking,clear}:any){
  async function send(action:string,id?:string){
  if(action==='save'&&draft.live&&!saved.config.live&&!confirm('Automatische mails inschakelen voor nieuwe aanvragen, statuswijzigingen en geplande verblijven?'))return
  if(action==='resend'&&!confirm('Een nieuw bericht met de actuele tekst en boekingsgegevens versturen?'))return
- if(action==='test'&&!confirm('Stuur een test met voorbeeldgegevens naar '+sender+'?'))return
+ if(action==='test'&&!confirm('Stuur een test met voorbeeldgegevens naar '+ownerInbox+'?'))return
  B(true);N('')
  try{
  const r=await call({action,id,kind:index,...(action==='save'?{config:draft}:{})})
@@ -39,7 +39,7 @@ export default function Mailbox({token,rows,open,active,booking,clear}:any){
  }catch(e:any){N(e.message)}finally{B(false)}
  }
  return <div className="studio mails">
- <div className="mailBanner"><b>{sender}</b><span>{saved.connected?'Brevo-sleutel aanwezig · test voor activering':'Verzending niet gereed · controleer Brevo-sleutel en planner'}</span><strong>{saved.config.live&&saved.connected?'Automatisch aan':'Automatisch uit'}</strong></div>
+ <div className="mailBanner"><b>Meldingen en antwoorden · {ownerInbox}</b><span>{saved.connected?'Verzonden via '+sender+'':'Verzending niet gereed · controleer Brevo-sleutel en planner'}</span><strong>{saved.config.live&&saved.connected?'Automatisch aan':'Automatisch uit'}</strong></div>
  <div className="dashLine"><div className="util">{['Sjablonen','Praktische gegevens','Verzendgeschiedenis'].map((l,i)=><button key={i} aria-pressed={tab===i} onClick={()=>T(i)}>{l}</button>)}</div>
  <div className="util">{dirty&&<button disabled={busy} onClick={()=>confirm('Lokale wijzigingen verwijderen?')&&refresh(true)}>Annuleren</button>}<button disabled={!dirty||busy} className="cta" onClick={()=>send('save')}>{dirty?'Alles opslaan':'Opgeslagen'}</button></div></div>
  <div role="status">{notice}</div>
@@ -49,7 +49,7 @@ export default function Mailbox({token,rows,open,active,booking,clear}:any){
  <div className="settings"><label>Kies een e-mail<select value={index} onChange={e=>I(+e.target.value)}>{names.map((n,i)=><option key={i} value={i}>{i+1}. {n}{draft.templates[i].active?'':' · uit'}</option>)}</select></label>
  <div className="dashLine"><label className="mailCheck"><input type="checkbox" checked={t.active} onChange={e=>edit({active:e.target.checked})}/>Actief</label>
  {index>=3&&index<=7?<label className="mailCheck"><input aria-label="Aantal dagen" type="number" min="0" max="365" value={t.days} onChange={e=>edit({days:+e.target.value})}/> dagen {triggers[index]}</label>:<b>{triggers[index]}</b>}</div>
- <p>{index===11?'Laat {antwoord} in dit bericht staan. Je vult het antwoord in bij de boeking.':index>8?'Na het opslaan van deze status krijgt de gast bericht.':index===8?'Alleen naar '+sender:index===2?'Zodra de boeking is bevestigd en de waarborg als ontvangen is gemarkeerd.':index===3?'Alleen bij een openstaand saldo.':index>=4?'Alleen bij bevestigde verblijven, vanaf 9 uur Spaanse tijd.':'Bij deze statuswijziging gaat de mail naar de gast.'}</p>
+ <p>{index===11?'Laat {antwoord} in dit bericht staan. Je vult het antwoord in bij de boeking.':index>8?'Na het opslaan van deze status krijgt de gast bericht.':index===8?'Alleen naar '+ownerInbox:index===2?'Zodra de boeking is bevestigd en de waarborg als ontvangen is gemarkeerd.':index===3?'Alleen bij een openstaand saldo.':index>=4?'Alleen bij bevestigde verblijven, vanaf 9 uur Spaanse tijd.':'Bij deze statuswijziging gaat de mail naar de gast.'}</p>
  <label>Onderwerp<input maxLength={150} value={t.subject} onChange={e=>edit({subject:e.target.value})}/></label>
  <label>Bericht<textarea rows={13} ref={input} maxLength={6000} value={t.body} onChange={e=>edit({body:e.target.value})}/></label>
  <details><summary>Gegevens invoegen</summary><div className="util">{tokens.filter(k=>k!=='antwoord'||index===11).map(k=><button key={k} onClick={()=>{const el=input.current!,a=el.selectionStart;edit({body:t.body.slice(0,a)+'{'+k+'}'+t.body.slice(el.selectionEnd)});requestAnimationFrame(()=>{el.focus();el.setSelectionRange(a+k.length+2,a+k.length+2)})}}>{'{'+k+'}'}</button>)}</div></details>

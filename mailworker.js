@@ -1,5 +1,5 @@
 import {sendReset} from './recovery.js'
-import {sender,renderMail,htmlMail,sample} from './letters.js'
+import {sender,ownerInbox,renderMail,htmlMail,sample} from './letters.js'
 import {eligible,getConfig,unpack} from './maildb.js'
 export function planned(config,b,today){
  if(!config.live||b.status!=='Vast')return []
@@ -42,7 +42,7 @@ export async function tick(env,now=new Date(),instant=false){
  if(!test&&(!current.live||!current.templates[k].active||!eligible(k,b)||(!job.manual&&k>=3&&k<=7&&!planned(current,b,today).includes(k)))){
  await done('Overgeslagen','Status of planning gewijzigd, betaling ontbreekt of mail staat uit.');continue}
  if(Date.now()/1000-job.created>86400){await done('Overgeslagen','Ouder dan 24 uur. Controleer handmatig.');continue}
- recipient=(test||k===8)?sender:b.email
+ recipient=(test||k===8)?ownerInbox:b.email
  if(!test&&k===11&&recipient!==job.recipient){await done('Overgeslagen','Ontvanger gewijzigd.');continue}
  const m=k===11&&!test?{subject:job.subject,body:job.body,missing:[]}:renderMail(current,k,b)
  if(!recipient||!/^\S+@\S+\.\S+$/.test(recipient)){await done('Onvolledig','E-mailadres ontbreekt.');continue}
@@ -53,7 +53,7 @@ export async function tick(env,now=new Date(),instant=false){
  }
  subject=(test?'[TEST] ':'')+m.subject;body=m.body
  try{
- const r=await fetch('https://api.brevo.com/v3/smtp/email',{method:'POST',headers:{'api-key':env.BREVO_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({sender:{name:'Casa Maëlys del Sol',email:sender},to:[{email:recipient}],replyTo:{email:sender},subject,textContent:body,htmlContent:htmlMail({kind:k,subject,body})}),signal:AbortSignal.timeout(12000)})
+ const r=await fetch('https://api.brevo.com/v3/smtp/email',{method:'POST',headers:{'api-key':env.BREVO_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({sender:{name:'Casa Maëlys del Sol',email:sender},to:[{email:recipient}],replyTo:{email:ownerInbox},...(!test&&k!==0&&k!==8&&recipient.toLowerCase()!==ownerInbox?{bcc:[{email:ownerInbox}]}:{}),subject,textContent:body,htmlContent:htmlMail({kind:k,subject,body})}),signal:AbortSignal.timeout(12000)})
  if(r.ok)await done('Verzonden','Door Brevo aanvaard')
  else {
  const error=await r.json().catch(()=>({}))
