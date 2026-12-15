@@ -258,3 +258,14 @@ const friendly=renderMail({...config,details:{betaling:'IBAN: test\nVermeld bij 
 assert(!/betaal|betalen|direct/i.test(friendly.subject))
 assert(friendly.body.includes('Mededeling: CMS-ABCDEF123456'))
 assert(!friendly.missing.length)
+import {income} from './income.js'
+const stay={start:'2027-07-26',end:'2027-08-09',status:'Vast',total:1650,paid:150,deposit:300,bondState:'paid'}
+const ledger=[stay,{...stay,status:'Geannuleerd'},{...stay,status:'Optie'},{...stay,status:'Nieuw'},{...stay,block:true},{...stay,start:'2027-08-11',end:'2027-08-27',paid:1650},{...stay,start:'2028-07-12',end:'2028-07-26',paid:0,bondState:'open'}]
+const july=income(ledger,'2027','07')
+assert.deepEqual([july.booked,july.paid,july.open,july.held,july.count('Deels betaald'),july.nights],[1650,150,1500,300,1,14])
+assert.equal(income(ledger,'2027').booked,3300)
+assert.equal(income(ledger,'2028').pending,300)
+assert.equal(income(ledger).count('Onbetaald'),1)
+assert.equal(income(ledger,'2027','08').count('Betaald'),1)
+assert.equal(income(ledger,'2027','04').booked,0)
+console.log('Income, deposits and monthly filters passed')

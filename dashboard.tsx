@@ -1,3 +1,5 @@
+import IncomeView from './income-view'
+import {income,paymentGroup} from './income.js'
 import {bookingRef,renderMail} from './letters.js'
 import {halves,estimate,standardRates} from './pricing.js'
 import {read} from './content'
@@ -89,6 +91,7 @@ function Editor({rates,history,row,close,save,busy,error}:any){
  </form></dialog>
 }
 export default function Dashboard(){
+ const [year,setYear]=useState(''),[period,setPeriod]=useState(''),[group,setGroup]=useState('Alle')
  const [menu,toggleMenu]=useState(false)
  const resetting=useRef(location.hash.startsWith('#reset='))
  const [mailId,MI]=useState('')
@@ -151,10 +154,9 @@ export default function Dashboard(){
  const tabs:any[]=[['Overzicht',LayoutDashboard,'Actief'],['Aanvragen',Inbox,'Nieuw'],['Boekingen',BookOpen,'Actief'],['Kalender',CalendarDays,'Actief'],['Betalingen',Wallet,'Vast'],['Archief',Archive,'Archief'],['Website',PanelTop],['Hoofdfoto’s',Images],['Prijzen',Tags],['Contact',Phone],['E-mails',Mail]]
  const cms=tabs.slice(6,10).some(([t])=>t===view)
  const list=['Aanvragen','Boekingen','Archief','Betalingen'].includes(view)
- const confirmed=rows.filter(x=>x.status==='Vast')
- const paymentRows=confirmed.filter(r=>[bookingRef(r.id),r.name,r.email,r.phone].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
- const received=confirmed.reduce((v,r)=>v+(r.paid||0),0)
- const remaining=confirmed.reduce((v,r)=>v+(r.total==null?0:r.total-(r.paid||0)),0)
+ const stats=income(rows,year,period)
+ const paymentRows=stats.stays.filter(r=>(group==='Alle'||paymentGroup(r)===group)&&[bookingRef(r.id),r.name,r.email,r.phone].join(' ').toLowerCase().includes(query.trim().toLowerCase())).sort((a,b)=>a.start.localeCompare(b.start))
+ function periodChange(y:string,m:string){setYear(y);setPeriod(m);setGroup('Alle');Q('')}
  function navigate(t:string,k:string){toggleMenu(false);V(t);choose(k||'Actief');N('');window.scrollTo(0,0)}
  return <div className="owner console">
  <div className="rail"><div className="brand"><Sun size={33}/><span>Casa Maëlys<br/><small>Del Sol · Beheer</small></span></div>
@@ -168,7 +170,8 @@ export default function Dashboard(){
  {!cms&&view!=='E-mails'&&<>
  <div className="dashLine"><span>Bijgewerkt om {sync}</span><div className="util"><button className="cta" onClick={()=>add()}><Plus size={18}/>Boeking toevoegen</button><button onClick={()=>add(true)}><Lock size={16}/>Blokkeren</button></div></div>
  {notice&&<p role="status">{notice}</p>}
-  {view==='Betalingen'&&<div className="ledger"><div>Ontvangen<strong>{money(received)}</strong></div><div>Openstaand<strong>{money(remaining)}</strong></div><div>Zonder totaalbedrag<strong>{confirmed.filter(r=>r.total==null).length}</strong></div><p>Alle bevestigde verblijven, ook eerdere. Klik op een verblijf om een betaling te registreren. Exclusief eindschoonmaak en waarborg.</p></div>}
+ {view==='Overzicht'&&<button className="openIncome" onClick={()=>navigate('Betalingen','Vast')}>Huurinkomsten per maand en jaar <b>Bekijk betalingen</b></button>}
+ {view==='Betalingen'&&<IncomeView rows={rows} current={now.slice(0,4)} year={year} month={period} change={periodChange} group={group} filter={(k:string)=>{setGroup(k);Q('')}}/>}
  {['Overzicht','Kalender','Boekingen'].includes(view)&&<div className="metrics">{types.map(([k,label])=><button key={k} aria-pressed={!date&&filter===k} onClick={()=>choose(k)}><strong>{active.filter(x=>x.status===k).length}</strong>{label}</button>)}</div>}
  <div className={'workspace '+(list?'listing':view==='Kalender'?'widecal':'')}><div><div className="planner">
  <div className="dashLine"><button onClick={()=>change(-1)}>Vorige</button><b>{first.toLocaleDateString('nl-BE',{month:'long',year:'numeric',timeZone:'UTC'})}</b><button onClick={()=>change(1)}>Volgende</button></div>
@@ -182,7 +185,7 @@ export default function Dashboard(){
  <p>Links staat de ochtend, rechts de namiddag. Klik op een wisseldag om beide verblijven te zien. Alleen aanvragen in het geel laten de nachten vrij.</p>
  <button className="under" onClick={()=>{M(now.slice(0,7));choose('Actief')}}>Naar deze maand</button>
  </div>{arrival&&<button className="arrival" onClick={()=>open(arrival)}><CalendarDays/>Volgende aankomst<br/>{short(arrival.start)} · {arrival.name}</button>}</div>
- <div className="inbox"><div className="dashLine"><h2>{view==='Betalingen'?'Bevestigde verblijven':date?short(date):filter==='Actief'?'Alle verblijven':filter==='Archief'?'Archief':titles[filter]}</h2>{!list&&<div className="util"><button onClick={()=>choose('Actief')}>Alle actieve</button><button onClick={()=>choose('Archief')}>Archief</button></div>}</div>
+ <div className="inbox"><div className="dashLine"><h2>{view==='Betalingen'?'Geboekte verblijven':date?short(date):filter==='Actief'?'Alle verblijven':filter==='Archief'?'Archief':titles[filter]}</h2>{!list&&<div className="util"><button onClick={()=>choose('Actief')}>Alle actieve</button><button onClick={()=>choose('Archief')}>Archief</button></div>}</div>
  <label className="lookup"><Search size={18}/><input aria-label="Zoek in boekingen" type="search" placeholder="Naam, boekingsnummer, mail of tel." value={query} onChange={e=>Q(e.target.value)}/></label>
  {date&&<div className="dashLine"><button onClick={()=>add()}>Boek vanaf deze dag</button><button onClick={()=>add(true)}>Blokkeer deze dag</button></div>}
  {!(view==='Betalingen'?paymentRows:filtered).length&&<p className="empty">{rows.length?'Geen resultaten voor deze selectie.':'Nog geen boekingen. Nieuwe aanvragen van de website verschijnen hier automatisch.'}</p>}
@@ -190,6 +193,7 @@ export default function Dashboard(){
  <span className="badge" data-state={r.status}>{statusTitle(r)}</span><b>{r.name}{!r.block&&<small style={{display:"block"}}>{bookingRef(r.id)}</small>}</b>
  <span>{short(r.start)} – {short(r.end)}</span><span>{nights(r.start,r.end)} {nights(r.start,r.end)===1?'nacht':'nachten'}{!r.block&&' · '+r.n+(r.n==='1'?' gast':' gasten')}</span>
  {!r.block&&<span>Waarborg {money(r.deposit??estimate(r.start,r.end,rates)?.deposit??0)} · {r.bondState==='paid'?'ontvangen':r.bondState==='returned'?'terugbetaald':'open'}</span>}{!r.block&&r.total==null&&<span>Standaardhuur {money(estimate(r.start,r.end,rates)?.total??0)}</span>}{r.total!=null&&<span>Huur {money(r.total)} · Ontvangen {money(r.paid||0)} · Openstaand: {money(r.total-(r.paid||0))}</span>}
+ {view==='Betalingen'&&<strong>Huur · {paymentGroup(r)}</strong>}
  {r.msg&&<span className="excerpt">{r.msg}</span>}<u>{r.status==='Nieuw'?'Aanvraag beoordelen':r.status==='Vast'?'Betaling bekijken of annuleren':'Bekijken en wijzigen'}</u></button>)}</div></div>
  </>}
  {edit&&<Editor rates={rates} history={(id:string)=>{E(null);MI(id);V('E-mails')}} row={edit} close={()=>E(null)} busy={busy} save={save} error={error}/>}</div></div>
