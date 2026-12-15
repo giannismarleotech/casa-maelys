@@ -9,7 +9,7 @@ export function planned(config,b,today){
  return t.active&&eligible(k,b)&&days===(k===7?-t.days:t.days)&&(k!==6||b.start<=today)
  })
 }
-export async function tick(env,now=new Date()){
+export async function tick(env,now=new Date(),instant=false){
  const db=env.DB
  await db.prepare('UPDATE casa_letters SET heartbeat=unixepoch(),connected=? WHERE id=1').bind(env.BREVO_API_KEY?1:0).run()
  if(!env.BREVO_API_KEY)return
@@ -19,7 +19,7 @@ export async function tick(env,now=new Date()){
  const today=now.toLocaleDateString('sv-SE',clock)
  const hour=Number(now.toLocaleTimeString('nl-BE',{...clock,hour:'2-digit',hourCycle:'h23'}))
  await db.prepare("UPDATE casa_outbox SET state='Onzeker',reason='Controleer Brevo voor je opnieuw verstuurt.' WHERE state='Bezig' AND updated<unixepoch()-900").run()
- if(config.live&&hour>=9&&hour<21){
+ if(!instant&&config.live&&hour>=9&&hour<21){
  const rows=await db.prepare("SELECT * FROM bookings WHERE status='Vast' AND end>=date(?,'-365 days') AND start<=date(?,'+365 days')").bind(today,today).all()
  const jobs=[]
  for(const row of rows.results)for(const k of planned(config,unpack(row),today)){
@@ -42,7 +42,8 @@ export async function tick(env,now=new Date()){
  await done('Overgeslagen','Status of planning gewijzigd, betaling ontbreekt of mail staat uit.');continue}
  if(Date.now()/1000-job.created>86400){await done('Overgeslagen','Ouder dan 24 uur. Controleer handmatig.');continue}
  recipient=(test||k===8)?sender:b.email
- const m=renderMail(current,k,b)
+ if(!test&&k===11&&recipient!==job.recipient){await done('Overgeslagen','Ontvanger gewijzigd.');continue}
+ const m=k===11&&!test?{subject:job.subject,body:job.body,missing:[]}:renderMail(current,k,b)
  if(!recipient||!/^\S+@\S+\.\S+$/.test(recipient)){await done('Onvolledig','E-mailadres ontbreekt.');continue}
  if(!test&&m.missing.length){await done('Onvolledig','Vul in: '+m.missing.join(', '));continue}
  if(k===0&&!job.manual){
@@ -57,4 +58,8 @@ export async function tick(env,now=new Date()){
  }catch{await done('Onzeker','Controleer de verzendstatus bij Brevo.')}
  }
 }
-export default {async scheduled(event,env,ctx){ctx.waitUntil(tick(env))}}
+export default {async fetch(req,env){
+ if(req.method!=='POST'||new URL(req.url).hostname!=='mail.internal')return new Response(null,{status:404})
+ await tick(env,new Date(),true)
+ return new Response(null,{status:204})
+},async scheduled(event,env,ctx){ctx.waitUntil(tick(env))}}

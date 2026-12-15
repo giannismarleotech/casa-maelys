@@ -1,14 +1,18 @@
+import {dispatch} from '../dispatch.js'
 import {minimum,duration} from '../pricing.js'
 import {session,active} from '../sessions.js'
 import {mailApi} from '../maildb.js'
-export async function onRequest({request:req,env}){
+export async function onRequest(ctx){
+const {request:req,env}=ctx
 const db=()=>env.DB
 const reply=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'private, no-store'}})
 if(new URL(req.url).searchParams.has('session'))return session(req,env,reply)
 const admin=()=>active(req,env)
 if(new URL(req.url).searchParams.has('mails')){
  if(!await admin())return reply(false,403)
- return mailApi(db(),req,reply)
+ const res=await mailApi(db(),req,reply)
+ if(req.method==='POST'&&res.ok)dispatch(ctx)
+ return res
 }
 if(new URL(req.url).searchParams.has('website')){
  const empty={version:'',settings:{}}
@@ -88,5 +92,6 @@ const json=JSON.stringify(info)
 const result=editing?
  await db().prepare('UPDATE bookings SET start=?,end=?,status=?,info=? WHERE id=? AND info=? AND status=?'+guard).bind(start,end,status,json,key,old.info,old.status,...args).run():
  await db().prepare('INSERT INTO bookings(id,start,end,info,status,created) SELECT ?,?,?,?,?,? WHERE 1=1'+guard).bind(key,start,end,json,status,new Date().toISOString(),...args).run()
+if(result.meta.changes)dispatch(ctx)
 return reply(true,result.meta.changes?200:409)
 }

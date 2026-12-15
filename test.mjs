@@ -142,3 +142,24 @@ assert.equal(quote('2027-02-01','2027-02-15',cfg).reference,true)
 assert.equal(quote('2028-01-01','2028-01-15',cfg).total,null)
 assert.equal(quote('2026-03-22','2026-04-02',cfg).total,717.86)
 console.log('Stay and rate tests passed')
+sessionCookie=(await login({code:reset.password})).headers.get('set-cookie').split(';')[0]
+const answer={action:'answer',revision:booking().info,id:booking().id,answer:'Ja, dat kan. <test>',version,once:crypto.randomUUID()}
+assert.equal((await m(answer,false)).status,403)
+assert.equal((await m(answer)).status,200)
+assert.equal((await m(answer)).status,409)
+const worker=(await import('./mailworker.js')).default
+const invoke=()=>worker.fetch(new Request('https://mail.internal/send',{method:'POST'}),env)
+await Promise.all([invoke(),invoke()])
+assert.equal(sent.filter(x=>x.textContent.includes('Ja, dat kan.')).length,1)
+assert(sent.at(-1).htmlContent.includes('&lt;test&gt;'))
+await advance('Geannuleerd',100)
+await invoke()
+assert(sent.at(-1).subject.includes('Annulering'))
+const wait=[]
+const data={...a,start:'2035-02-01',end:'2035-02-15'}
+const liveCall=await onRequest({request:new Request('https://localhost/api',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data)}),env:{...env,MAILER:{fetch:invoke}},waitUntil:p=>wait.push(p)})
+assert.equal(liveCall.status,200)
+assert.equal(wait.length,1)
+await Promise.all(wait)
+assert(sent.some(x=>x.textContent.includes('01/02/2035')&&x.to[0].email===a.email))
+console.log('Direct delivery, cancellation and reply tests passed')

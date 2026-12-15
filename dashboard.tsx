@@ -1,3 +1,4 @@
+import Answer from './answer'
 import {useEffect,useRef,useState} from 'react'
 import Mailbox from './mailbox'
 import Login from './login'
@@ -32,7 +33,8 @@ function Editor({history,row,close,save,busy,error}:any){
  <div className="dashLine"><h2>{v.block?'Periode blokkeren':v.id?'Verblijf beheren':'Boeking toevoegen'}</h2><button type="button" disabled={busy} onClick={close} aria-label="Sluiten"><X/></button></div>
  {v.created&&<span>Ontvangen op {new Date(v.created).toLocaleString('nl-BE',{timeZone:'Europe/Madrid'})}</span>}
  {v.msg&&<blockquote>{v.msg}</blockquote>}
- {v.id&&!v.block&&<div className="dashLine">{row.email&&<a href={'mailto:'+row.email+'?subject='+encodeURIComponent('Casa Maëlys del Sol · '+short(row.start)+' – '+short(row.end))}><Mail size={17}/> E-mail gast</a>}{row.phone&&<a href={'tel:'+row.phone.replace(/[^+0-9]/g,'')}><Phone size={17}/> Bel gast</a>}</div>}
+ {v.id&&!v.block&&<div className="dashLine">{row.email&&<a href={'mailto:'+row.email+'?subject='+encodeURIComponent('Casa Maëlys del Sol · '+short(row.start)+' – '+short(row.end))}><Mail size={17}/> Open mailprogramma</a>}{row.phone&&<a href={'tel:'+row.phone.replace(/[^+0-9]/g,'')}><Phone size={17}/> Bel gast</a>}</div>}
+ {row.id&&row.email&&!row.block&&<Answer row={row} history={history}/>}
  <label>Status<select value={v.status} onChange={e=>V({...v,status:e.target.value})}>{states.map(k=><option key={k} value={k}>{titles[k]}</option>)}</select></label>
  <div className="dashHint">{held(v)?'Deze nachten zijn na opslaan bezet op de website.':'Deze aanvraag houdt geen nachten bezet.'} {v.status==='Optie'&&'Een optie blijft staan tot je ze zelf wijzigt.'}</div>
  <div className="dashPair">{field('Aankomst','start','date',{required:true})}{field('Vertrek','end','date',{required:true,min:v.start?shift(v.start,1):undefined})}</div>
@@ -46,7 +48,7 @@ function Editor({history,row,close,save,busy,error}:any){
  {field('Interne notitie','note','area',{maxLength:1500,rows:2})}
  {error&&<div role="alert">{error}</div>}
  <button className="cta" disabled={busy||(debt!==null&&debt<0)}>{busy?'Even geduld…':v.id?'Wijzigingen opslaan':v.block?'Periode blokkeren':'Boeking opslaan'}</button>
- <div className="dashHint">De kalender wordt bijgewerkt. Je stuurt zelf een bericht naar de gast.</div>
+ <div className="dashHint">Bij actieve boekingsmails krijgen gasten ook bericht als je afwijst of annuleert. Interne notities blijven privé.</div>
  {v.id&&past(row)&&<button type="button" className="discard" disabled={busy} onClick={()=>confirm('Deze registratie en alle bijbehorende gegevens definitief verwijderen?')&&save({...row,action:'delete'})}>Definitief verwijderen</button>}
  </form></dialog>
 }

@@ -24,7 +24,7 @@ export default function Mailbox({token,rows,open,active,booking,clear}:any){
  useEffect(()=>{if(!dirty)return;const warn=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue=''};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn)},[dirty])
  if(!draft)return <div>{notice||'E-mails laden…'} {notice&&<button onClick={()=>refresh(true)}>Opnieuw</button>}</div>
  const t=draft.templates[index],guest=rows.find((x:any)=>x.id===preview)
- const m=renderMail(draft,index,guest||sample)
+ const m=renderMail(draft,index,guest?{...guest,antwoord:sample.antwoord}:sample)
  function set(o:any){D({...draft,...o});N('')}
  function edit(o:any){set({templates:draft.templates.map((a:any,i:number)=>i===index?{...a,...o}:a)})}
  async function send(action:string,id?:string){
@@ -35,7 +35,7 @@ export default function Mailbox({token,rows,open,active,booking,clear}:any){
  try{
  const r=await call({action,id,kind:index,...(action==='save'?{config:draft}:{})})
  if(action==='save'){S({...saved,config:draft,version:r.version});N('Alle e-mailinstellingen zijn opgeslagen.')}
- else{N('Klaargezet voor de volgende verzendronde.');await refresh()}
+ else{N('Aangeboden voor verzending. Controleer de verzendgeschiedenis.');await refresh()}
  }catch(e:any){N(e.message)}finally{B(false)}
  }
  return <div className="studio mails">
@@ -49,10 +49,10 @@ export default function Mailbox({token,rows,open,active,booking,clear}:any){
  <div className="settings"><label>Kies een e-mail<select value={index} onChange={e=>I(+e.target.value)}>{names.map((n,i)=><option key={i} value={i}>{i+1}. {n}{draft.templates[i].active?'':' · uit'}</option>)}</select></label>
  <div className="dashLine"><label className="mailCheck"><input type="checkbox" checked={t.active} onChange={e=>edit({active:e.target.checked})}/>Actief</label>
  {index>=3&&index<=7?<label className="mailCheck"><input aria-label="Aantal dagen" type="number" min="0" max="365" value={t.days} onChange={e=>edit({days:+e.target.value})}/> dagen {triggers[index]}</label>:<b>{triggers[index]}</b>}</div>
- <p>{index===8?'Alleen naar '+sender:index===2?'Na registratie van een betaling die het afgesproken voorschot dekt.':index===3?'Alleen bij een openstaand saldo.':index>=4?'Alleen bij bevestigde verblijven, vanaf 9 uur Spaanse tijd.':'Bij deze statuswijziging gaat de mail naar de gast.'}</p>
+ <p>{index===11?'Laat {antwoord} in dit bericht staan. Je vult het antwoord in bij de boeking.':index>8?'Na het opslaan van deze status krijgt de gast bericht.':index===8?'Alleen naar '+sender:index===2?'Na registratie van een betaling die het afgesproken voorschot dekt.':index===3?'Alleen bij een openstaand saldo.':index>=4?'Alleen bij bevestigde verblijven, vanaf 9 uur Spaanse tijd.':'Bij deze statuswijziging gaat de mail naar de gast.'}</p>
  <label>Onderwerp<input maxLength={150} value={t.subject} onChange={e=>edit({subject:e.target.value})}/></label>
  <label>Bericht<textarea rows={13} ref={input} maxLength={6000} value={t.body} onChange={e=>edit({body:e.target.value})}/></label>
- <details><summary>Gegevens invoegen</summary><div className="util">{tokens.map(k=><button key={k} onClick={()=>{const el=input.current!,a=el.selectionStart;edit({body:t.body.slice(0,a)+'{'+k+'}'+t.body.slice(el.selectionEnd)});requestAnimationFrame(()=>{el.focus();el.setSelectionRange(a+k.length+2,a+k.length+2)})}}>{'{'+k+'}'}</button>)}</div></details>
+ <details><summary>Gegevens invoegen</summary><div className="util">{tokens.filter(k=>k!=='antwoord'||index===11).map(k=><button key={k} onClick={()=>{const el=input.current!,a=el.selectionStart;edit({body:t.body.slice(0,a)+'{'+k+'}'+t.body.slice(el.selectionEnd)});requestAnimationFrame(()=>{el.focus();el.setSelectionRange(a+k.length+2,a+k.length+2)})}}>{'{'+k+'}'}</button>)}</div></details>
  <button className="under" onClick={()=>confirm('Dit sjabloon terugzetten naar de standaardtekst?')&&edit({...initial.templates[index]})}>Standaard herstellen</button></div>
  <div><label>Voorbeeld met<select value={preview} onChange={e=>P(e.target.value)}><option value="">Voorbeeldgast · Lotte</option>{rows.filter((x:any)=>!x.block).map((x:any)=><option key={x.id} value={x.id}>{x.name} · {x.start}</option>)}</select></label>
  {m.missing.length>0&&<p role="status">Niet verzendklaar voor dit voorbeeld. Vul aan: {m.missing.join(', ')}.</p>}
