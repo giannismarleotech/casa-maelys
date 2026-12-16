@@ -19,7 +19,7 @@ export const contractSchema=[
 const enc=s=>new TextEncoder().encode(s)
 const hex=b=>Array.from(new Uint8Array(b),v=>v.toString(16).padStart(2,'0')).join('')
 const sha=async data=>hex(await crypto.subtle.digest('SHA-256',data))
-const stamp=()=>new Date().toLocaleString('nl-BE',{timeZone:'Europe/Madrid',dateStyle:'short',timeStyle:'medium'})+' (Madrid)'
+const stamp=()=>new Date().toLocaleString('nl-BE',{timeZone:'Europe/Madrid',dateStyle:'short',timeStyle:'medium'})+' (lokale tijd)'
 export function base64(bytes){
  let s=''
  for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192))

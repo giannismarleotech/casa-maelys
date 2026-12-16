@@ -62,7 +62,7 @@ export function contractPDF(t,g){
  if(y>612)throw Error('layout')
  rect(44,610,507,145,'0.94 0.965 0.95')
  txt(56,631,'VERHUURDER',9,2,gold);txt(304,631,'HANDTEKENING HUURDER',9,2,gold)
- txt(56,652,owner.name,11,2);txt(56,672,'Goedgekeurd via het dashboard',10);txt(56,690,t.approved,10)
+ txt(56,652,owner.name,11,2);txt(56,672,'Goedgekeurd via het dashboard',10);txt(56,690,t.approved?.replace('(Madrid)','(lokale tijd)'),10)
  if(g){
  txt(56,717,'Ondertekend in '+g.place,10);txt(56,735,g.signed,10)
  p+='q 306 105 225 90 re W n '+teal+' RG 1.4 w 1 J 1 j\n'

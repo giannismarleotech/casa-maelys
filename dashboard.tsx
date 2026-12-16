@@ -1,4 +1,4 @@
-import Records,{Documents} from './records'
+import Records,{Documents,localStamp} from './records'
 import IncomeView from './income-view'
 import {income,paymentGroup} from './income.js'
 import {bookingRef,renderMail} from './letters.js'
@@ -86,7 +86,7 @@ function Editor({rates,history,row,close,save,busy,error}:any){
  {!v.block&&<section className="contractCard">
  <b>Digitaal huurcontract</b>
  {v.email&&!row.signedAt&&<span>De gast krijgt een PDF en een persoonlijke tekenlink die 14 dagen geldig is. Na ondertekening vind je hier de getekende PDF.</span>}
- <span>{row.signedAt?'Ondertekend op '+row.signedAt:row.agreement?'Nog niet ondertekend':row.status==='Vast'&&row.id?'Geen digitaal contract gekoppeld':'Wordt bij goedkeuring naar de gast gestuurd.'}</span>
+ <span>{row.signedAt?'Ondertekend op '+localStamp(row.signedAt):row.agreement?'Nog niet ondertekend':row.status==='Vast'&&row.id?'Geen digitaal contract gekoppeld':'Wordt bij goedkeuring naar de gast gestuurd.'}</span>
  {v.status==='Vast'&&<span>{waived?'Geen waarborg nodig':v.bondState==='paid'?'Waarborg ontvangen':v.bondState==='returned'?'Waarborg terugbetaald':'Waarborg nog te ontvangen'}</span>}
  {row.agreement&&row.status==='Vast'&&<strong>{row.signedAt&&(!row.deposit||['paid','returned'].includes(row.bondState))?'Reservatie definitief':'Reservatie in afwachting'}</strong>}
 
