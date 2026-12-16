@@ -734,11 +734,6 @@
   "Tarifs hebdomadaires",
   "Wochenpreise für"
  ],
- "per appartement, voor maximaal vier gasten. Verhuur vanaf 11 opeenvolgende dagen. Kies een seizoen om je huurprijs te berekenen.": [
-  "per apartment for up to four guests. Minimum stay of 11 consecutive days. Select a season to calculate your rent.",
-  "par appartement pour quatre personnes maximum. Séjour minimum de 11 jours consécutifs. Choisissez une saison pour calculer le loyer.",
-  "pro Wohnung für bis zu vier Gäste. Mindestaufenthalt 11 aufeinanderfolgende Tage. Wählen Sie eine Saison zur Berechnung der Miete."
- ],
  "Laagseizoen": [
   "Low season",
   "Basse saison",
@@ -928,16 +923,6 @@
   "Enjoy a comfortable stay on the Costa Blanca at Casa Maëlys del Sol.",
   "Profitez du confort de Casa Maëlys del Sol sur la Costa Blanca.",
   "Verbringen Sie Ihren Urlaub an der Costa Blanca in der Casa Maëlys del Sol."
- ],
- "Wij bieden mogelijkheden voor verhuur": [
-  "We welcome stays of",
-  "Location à partir de",
-  "Wir vermieten ab"
- ],
- "vanaf 11 opeenvolgende dagen": [
-  "11 consecutive days",
-  "11 jours consécutifs",
-  "11 aufeinanderfolgenden Tagen"
  ],
  ", ideaal voor wie wat langer wil genieten van de Spaanse zon, voor overwinteraars en voor langere verblijven buiten het hoogseizoen.": [
   ", ideal for winter sun or longer stays outside peak season.",
@@ -1519,11 +1504,6 @@
   "Contacter le propriétaire",
   "Vermieter kontaktieren"
  ],
- "Verhuur vanaf 11 opeenvolgende dagen. Kies je reisdata en stuur ons een vrijblijvende aanvraag. We bevestigen de beschikbaarheid en de prijs per e-mail.": [
-  "Minimum stay of 11 consecutive days. Select your dates and send a non-binding enquiry.",
-  "Séjour minimum de 11 jours consécutifs. Choisissez vos dates et envoyez une demande sans engagement.",
-  "Mindestaufenthalt 11 aufeinanderfolgende Tage. Wählen Sie Ihre Daten für eine unverbindliche Anfrage."
- ],
  "1. Je reisdata": [
   "1. Your dates",
   "1. Vos dates",
@@ -1579,11 +1559,6 @@
   "Sélection",
   "Auswahl"
  ],
- "Te kort of voorbij": [
-  "Too short or past",
-  "Trop court ou passé",
-  "Zu kurz oder vorbei"
- ],
  "Links de ochtend, rechts de namiddag. Uitchecken tot 10 uur, inchecken vanaf 14 uur.": [
   "Morning on the left, afternoon on the right. Leave by 10 am, arrive from 2 pm.",
   "Matin à gauche, après-midi à droite. Départ avant 10 h, arrivée dès 14 h.",
@@ -1593,16 +1568,6 @@
   "Choose your arrival day first.",
   "Choisissez d’abord votre arrivée.",
   "Zuerst den Anreisetag wählen."
- ],
- "Vanaf": [
-  "Minimum",
-  "Minimum",
-  "Mindestens"
- ],
- "nachten. Kies je aankomst voor een prijsindicatie.": [
-  "nights. Select arrival for an estimate.",
-  "nuits. Choisissez l’arrivée pour une estimation.",
-  "Nächte. Anreise für Preisvorschau wählen."
  ],
  "Een groene dag kun je aanvragen. Je mag vertrekken op de eerste dag van een bezette periode.": [
   "Request green dates. You can leave on the first day of a booked period.",
@@ -1774,11 +1739,6 @@
   "Effacer les dates",
   "Daten löschen"
  ],
- "Vroegste vertrek:": [
-  "Earliest departure:",
-  "Premier départ possible :",
-  "Früheste Abreise:"
- ],
  "Naar aanvraag": [
   "Continue",
   "Continuer",
@@ -1863,11 +1823,6 @@
   "Unavailable. Choose another arrival date.",
   "Indisponible. Choisissez une autre arrivée.",
   "Nicht verfügbar. Andere Anreise wählen."
- ],
- "Kies een verblijf van minstens": [
-  "Minimum stay of",
-  "Séjour minimum de",
-  "Mindestaufenthalt"
  ],
  "nachten.": [
   "nights.",
@@ -2018,5 +1973,25 @@
   "Combine shopping with lunch on the square. Check opening hours on holidays.",
   "Après les boutiques, déjeunez sur la place. Vérifiez les horaires les jours fériés.",
   "Nach dem Einkauf auf dem Platz essen. Öffnungszeiten an Feiertagen prüfen."
+ ],
+ "per appartement, voor maximaal vier gasten. Kies een seizoen om je huurprijs te berekenen.": [
+  "per apartment for up to four guests. Select a season to calculate your rent.",
+  "par appartement pour quatre personnes maximum. Choisissez une saison pour calculer le loyer.",
+  "pro Wohnung für bis zu vier Gäste. Wählen Sie eine Saison zur Berechnung der Miete."
+ ],
+ "Kies je reisdata en stuur ons een vrijblijvende aanvraag. We bevestigen de beschikbaarheid en de prijs per e-mail.": [
+  "Select your dates and send a non-binding enquiry. We will confirm availability and price by email.",
+  "Choisissez vos dates et envoyez une demande sans engagement. Nous confirmerons les disponibilités et le prix par e-mail.",
+  "Wählen Sie Ihre Reisedaten für eine unverbindliche Anfrage. Wir bestätigen Verfügbarkeit und Preis per E-Mail."
+ ],
+ "Voorbij": [
+  "Past",
+  "Passé",
+  "Vergangen"
+ ],
+ "Kies je reisdata voor een prijsindicatie.": [
+  "Select your dates for an estimate.",
+  "Sélectionnez vos dates pour une estimation.",
+  "Wählen Sie Ihre Reisedaten für eine Preisschätzung."
  ]
 }

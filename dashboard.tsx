@@ -159,7 +159,7 @@ export default function Dashboard(){
  return()=>{clearInterval(timer);window.removeEventListener('focus',reload)}
  },[token])
  function open(r:Row){F('');E(r)}
- function add(block=false){const start=date||today();open({block,start,end:shift(start,block?1:11),status:block?'Blok':'Vast',n:'2'})}
+ function add(block=false){const start=date||today();open({block,start,end:shift(start,1),status:block?'Blok':'Vast',n:'2'})}
  async function save(data:Row){
  B(true);F('')
  try{
@@ -228,4 +228,5 @@ export default function Dashboard(){
  </>}
  {edit&&<Editor rates={rates} history={(id:string)=>{E(null);MI(id);V('E-mails')}} row={edit} close={()=>E(null)} busy={busy} save={save} error={error}/>}</div></div>
 }
+
 

@@ -1,4 +1,4 @@
-export const minimum=11
+export const minimum=1
 const day=86400000
 export function departure(s){return new Date(Date.parse(s)+minimum*day).toISOString().slice(0,10)}
 export const duration=(s,e)=>(Date.parse(e)-Date.parse(s))/day
@@ -36,3 +36,4 @@ export function estimate(start,end,settings=standardRates){
  const q=quote(start,end,settings,1,true)
  return {...q,deposit:bondFor(count,settings)}
 }
+
