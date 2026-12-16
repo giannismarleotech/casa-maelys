@@ -354,3 +354,25 @@ for(const n of [1,3,4,10]){
  assert.equal((await get()).find(b=>b.id===row.id).status,'Afgewezen')
 }
 console.log('Short stay enquiries, price and rejection passed')
+const setMinimum=async(minNights,status=200)=>{
+ const current=await (await website()).json()
+ current.settings.minNights=minNights
+ assert.equal((await website(current,true)).status,status)
+}
+for(const bad of [0,null,'3',-1,2.5,366])await setMinimum(bad,400)
+const earlier=JSON.stringify(await get())
+await setMinimum(11)
+assert.equal(JSON.stringify(await get()),earlier)
+const checkShort={...a,start:'2044-07-01',end:'2044-07-04'}
+const blockedShort=await call(checkShort,false)
+assert.equal(blockedShort.status,422)
+assert.equal((await blockedShort.json()).minNights,11)
+assert.equal(quote('2026-07-01','2026-07-04',{...cfg,minNights:11}),null)
+await post({...checkShort,end:'2044-07-12'},false)
+await post({...checkShort,start:'2044-09-01',end:'2044-09-03',action:'create',status:'Vast',email:'',total:200,deposit:300,paid:0},true)
+await setMinimum(3)
+await post({...checkShort,end:'2044-07-03'},false,422)
+await post(checkShort,false)
+await setMinimum(1)
+await post({...checkShort,end:'2044-07-02'},false)
+console.log('CMS minimum 11, 3 and off plus manual exceptions passed')

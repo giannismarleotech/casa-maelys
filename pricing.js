@@ -1,9 +1,11 @@
 export const minimum=1
 const day=86400000
-export function departure(s){return new Date(Date.parse(s)+minimum*day).toISOString().slice(0,10)}
+export const validMinimum=n=>Number.isInteger(n)&&n>=1&&n<=365
+export const minStay=cfg=>validMinimum(cfg?.minNights)?cfg.minNights:1
+export function departure(s,n=1){return new Date(Date.parse(s)+n*day).toISOString().slice(0,10)}
 export const duration=(s,e)=>(Date.parse(e)-Date.parse(s))/day
 export const seasons=['Laagseizoen','Tussenseizoen','Hoogseizoen','Schoolvakanties']
-export function quote(start,end,cfg,min=minimum,estimateOnly=false){
+export function quote(start,end,cfg,min=minStay(cfg),estimateOnly=false){
  const count=duration(start,end)
  if(!Number.isInteger(count)||count<min)return null
  const first=Date.parse(start)

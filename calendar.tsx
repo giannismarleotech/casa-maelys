@@ -1,7 +1,7 @@
 import {locale,tr} from './locale'
 import {validPhone} from './phone.js'
 import TripCost from './tripcost'
-import {minimum} from './pricing.js'
+import {minStay} from './pricing.js'
 import Arrival from './arrival'
 import {cfg,preview,paint,read} from './content'
 'use client'
@@ -10,6 +10,7 @@ import {Dates,Guests,clash,nights,short} from './stay'
 const valid=(s:string)=>/^\d{4}-\d\d-\d\d$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().startsWith(s)
 const fmt=(s:string)=>s?s.split('-').reverse().join('/'):'—'
 export default function Calendar({admin}:{admin:boolean}){
+ const minimum=admin?1:minStay(cfg)
  const [rows,set]=useState<any[]>([]),[ready,R]=useState(false),[notice,N]=useState(''),[month,M]=useState(''),[start,S]=useState(''),[end,E]=useState(''),[busy,B]=useState(false),[count,C]=useState('2')
  const [done,D]=useState(false),[key,K]=useState('');const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'})
  async function load(){
@@ -25,6 +26,11 @@ export default function Calendar({admin}:{admin:boolean}){
  B(true);N('')
  try{const r=await fetch('/api',{method:'POST',headers:{...(admin?{authorization:key}:{}),'Content-Type':'application/json'},body:JSON.stringify({action,start,end,n:count,...data})})
  if(r.ok){if(!admin){D(true);window.scrollTo(0,0);return}N(admin?'Kalender bijgewerkt.':'Aanvraag ontvangen! We nemen per e-mail contact op. Je reservatie is pas definitief na ondertekening van de overeenkomst en ontvangst van de waarborg.');S('');E('')}
+ else if(r.status===422){
+ const data=await r.json()
+ if(data.minNights){cfg.minNights=data.minNights;S('');E('');N(tr('Minimumverblijf')+' · '+data.minNights+' '+tr('nachten'))}
+ else N('Controleer de gegevens en probeer opnieuw.')
+ }
  else N(r.status===409?'Deze periode is inmiddels bezet. Kies andere data.':'Controleer de gegevens en probeer opnieuw.')
  await load()}catch{N('Verbinding mislukt. Controleer of je aanvraag is aangekomen.')}finally{B(false)}
  }
@@ -57,4 +63,5 @@ export default function Calendar({admin}:{admin:boolean}){
 {!admin&&<p className="fine">Je betaalt nu niets. Wacht op de mail met betaalgegevens. Na ondertekening en ontvangst van de waarborg bevestigen we je boeking definitief.</p>}<div role="status">{notice}</div></form></div>
 {admin&&<><h2>Aanvragen en verblijven</h2><p>Bevestig de boeking om de betaalgegevens te versturen.</p>{!rows.length&&'Nog geen aanvragen.'}{rows.map(r=>{const a=JSON.parse(r.info);return <article key={r.id}><b>{r.status} · {fmt(r.start)} – {fmt(r.end)}</b><p>{a.name} {a.n&&' · '+a.n+' gasten'} · {new Date(r.created).toLocaleString(locale())}</p><a href={'mailto:'+a.email}>{a.email}</a><p>{a.msg}</p>{r.status==='Nieuw'&&<button className="cta" disabled={busy} onClick={()=>send('accept',{id:r.id})}>Bevestig</button>} <button style={{borderRadius:8,padding:12,textDecoration:"underline"}} disabled={busy} onClick={()=>confirm('Verwijderen en eventuele blokkering opheffen?')&&send('delete',{id:r.id})}>Verwijder</button></article>})}</>}</>}</>
 }
+
 

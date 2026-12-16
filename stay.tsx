@@ -1,6 +1,7 @@
 import {locale,tr} from './locale'
 import TripCost from './tripcost'
-import {minimum,departure,halves} from './pricing.js'
+import {cfg} from './content'
+import {minStay,departure,halves} from './pricing.js'
 import {useEffect,useRef,useState} from 'react'
 import {CalendarDays,Minus,Plus,UsersRound,X} from 'lucide-react'
 const iso=(d:Date)=>d.toISOString().slice(0,10)
@@ -12,17 +13,24 @@ export function Guests({n,change}:any){
 return <div className="guests"><button type="button" aria-label="Gast minder" disabled={+n<=1} onClick={()=>change(String(+n-1))}><Minus size={16}/></button><span aria-live="polite">{n} {+n===1?'gast':'gasten'}</span><button type="button" aria-label="Gast meer" disabled={+n>=4} onClick={()=>change(String(+n+1))}><Plus size={16}/></button></div>
 }
 export function Dates({rows,start,end,month,M,S,E,clear}:any){
+ const minimum=minStay(cfg)
  const now=today(),first=new Date((month||now.slice(0,7))+'-01T00:00Z')
  const day=(n:number)=>iso(new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth(),n))),move=(n:number)=>M(iso(new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+n,1))).slice(0,7))
- return <div className="picker"><div className="line"><button type="button" aria-label="Vorige maand" disabled={day(1).slice(0,7)<=now.slice(0,7)} onClick={()=>move(-1)}>Vorige</button><strong>{first.toLocaleDateString(locale(),{month:'long',year:'numeric',timeZone:'UTC'})}</strong><button type="button" aria-label="Volgende maand" onClick={()=>move(1)}>Volgende</button></div>
+ return <div className="picker"><MinimumNotice/><div className="line"><button type="button" aria-label="Vorige maand" disabled={day(1).slice(0,7)<=now.slice(0,7)} onClick={()=>move(-1)}>Vorige</button><strong>{first.toLocaleDateString(locale(),{month:'long',year:'numeric',timeZone:'UTC'})}</strong><button type="button" aria-label="Volgende maand" onClick={()=>move(1)}>Volgende</button></div>
  <div className="cal" key={day(1)}>{'Ma Di Wo Do Vr Za Zo'.split(' ').map(x=><small key={x}>{x}</small>)}{Array.from({length:31},(_,i)=>{
- const d=day(i+1),taken=clash(rows,d,day(i+2)),later=start&&!end&&d>start,out=later&&nights(start,d)>=minimum&&!clash(rows,start,d),unavailable=!later&&d>=now&&clash(rows,d,departure(d))
+ const d=day(i+1),taken=clash(rows,d,day(i+2)),later=start&&!end&&d>start,out=later&&nights(start,d)>=minimum&&!clash(rows,start,d),unavailable=!later&&d>=now&&clash(rows,d,departure(d,minimum))
  const half=halves(rows,d,start,end)
  return d.slice(0,7)===day(1).slice(0,7)&&<button type="button" key={d} data-split={half.split} data-am={half.left} data-pm={half.right} title={short(d)+half.label} aria-label={short(d)+half.label+(unavailable&&!taken?' · te weinig vrije nachten':taken?(out?' · enkel vertrek':' · bezet'):'')} aria-pressed={d===start||d===end} style={{gridColumnStart:i?undefined:(first.getUTCDay()+6)%7+1}} className={d===start||d===end?'chosen':taken&&!out?'taken':d>start&&d<end?'range':''} disabled={d<now||unavailable||(taken&&!out)||(later&&!out)} onClick={()=>{clear();if(out)E(d);else{S(d);E('')}}}><span>{i+1}</span></button>})}</div>
  <div className="legend"><span>Op aanvraag</span><span>Bezet</span><span>Gekozen</span><span>Voorbij</span></div><div className="halfHint">Links de ochtend, rechts de namiddag. Uitchecken tot 10 uur, inchecken vanaf 14 uur.</div>
- <div className="hint" aria-live="polite">{end?short(start)+' – '+short(end):start?'Kies nog je vertrekdag.':'Kies eerst je aankomstdag.'}{start&&<button type="button" onClick={()=>{S('');E('');clear()}}>Wis data</button>}</div><TripCost start={start} end={end} blocked={start&&clash(rows,start,end||departure(start))}/></div>
+ <div className="hint" aria-live="polite">{end?short(start)+' – '+short(end):start?'Kies nog je vertrekdag.':'Kies eerst je aankomstdag.'}{start&&<button type="button" onClick={()=>{S('');E('');clear()}}>Wis data</button>}</div><TripCost start={start} end={end} blocked={start&&clash(rows,start,end||departure(start,minimum))}/></div>
+}
+export function MinimumNotice(){
+ const n=minStay(cfg)
+ if(n===1)return null
+ return <p className="fine" data-minimum="">{tr('Minimumverblijf')} · {n} {tr('nachten')}</p>
 }
 export default function Stay(){
+ const minimum=minStay(cfg)
  const [s,S]=useState(''),[e,E]=useState(''),[n,C]=useState('2'),[m,M]=useState(''),[rows,R]=useState<any[]|null>(null),[error,F]=useState(false)
  const previous=useRef([s,e])
  const dialog=useRef<HTMLDialogElement>(null)

@@ -1,4 +1,5 @@
 import {useEffect,useRef,useState} from 'react'
+import {validMinimum} from './pricing.js'
 import {defaults,read} from './content'
 import {labels} from './photo'
 import {Monitor,Smartphone,Upload,Undo2} from 'lucide-react'
@@ -44,6 +45,7 @@ export default function Studio({token,mode}:any){
  },true)
  }
  async function publish(){
+ if(!validMinimum(draft.minNights)){N('Kies bij Prijzen een geheel aantal van 2 tot 365 nachten of zet de minimumduur uit.');return}
  if(!confirm('Alle wijzigingen op de openbare website publiceren?'))return
  B(true)
  try{
@@ -63,8 +65,18 @@ export default function Studio({token,mode}:any){
  {slot&&<label>Foto uit de collectie{pick(draft.photos[slot]||+slot.split('|')[1],(n:number)=>{set({photos:{...draft.photos,[slot]:n}});const img=frame.current!.contentDocument!.querySelector('img[data-slot="'+slot+'"]')!;img.removeAttribute('srcset');img.setAttribute('src','/beelden/'+n+'-960.webp')})}</label>}
  <p>Wijzig tarieven, contactgegevens en hoofdfoto’s via het zijmenu.</p></div>
  <iframe ref={frame} key={page+rev} title="Websitevoorbeeld" style={{maxWidth:mobile?390:'100%'}} src={'/'+page+'?studio'}/></div></>:album?<div className="photoSet">{draft.slides.map((id:number,j:number)=><label key={j}>Foto {j+1}<img src={'/beelden/'+id+'-480.webp'} alt={labels[id]}/>{pick(id,(v:number)=>set({slides:draft.slides.map((x:number,i:number)=>i===j?v:x)}))}</label>)}</div>:
+ <>{price&&<div className="settings" style={{marginBottom:20,borderLeft:'4px solid #d59b48',padding:'18px',background:'#fff9ed',borderRadius:12}}>
+ <h2>Minimumverblijf</h2>
+ <div className="dashPair">
+ <label>Online aanvragen<select disabled={busy} value={draft.minNights===1?'off':'on'} onChange={e=>set({minNights:e.target.value==='off'?1:11})}>
+ <option value="off">Geen minimum</option><option value="on">Minimum instellen</option></select></label>
+ {draft.minNights!==1&&<label>Minimumaantal nachten<input disabled={busy} type="number" min={2} max={365} step={1} inputMode="numeric" value={draft.minNights} onChange={e=>set({minNights:e.target.value===''?'':+e.target.value===1?'1':+e.target.value})}/></label>}
+ </div>
+ <p aria-live="polite">{draft.minNights===1?'Gasten kunnen elke vrije periode aanvragen. De website vermeldt geen minimumduur.':validMinimum(draft.minNights)?'Gasten kunnen vanaf '+draft.minNights+' nachten een aanvraag sturen.':'Vul een geheel aantal van 2 tot 365 nachten in.'}</p>
+ <small>Klik op Publiceren om dit toe te passen. Bestaande aanvragen, boekingen en handmatig ingevoerde verblijven blijven ongewijzigd.</small></div>}
  <div className="settings"><h2>{price?'Weekprijzen en kosten':'Contact en sociale media'}</h2><p>{price?'De rekentool en het aanvraagformulier gebruiken deze tarieven. Afgesproken boekingsbedragen blijven behouden.':'Deze gegevens gelden voor de hele website, inclusief de WhatsApp-knop.'}</p>
  <div className="dashPair">{price&&rates.map((title,i)=><label key={title}>{title} (€)<input type="number" step=".01" min="0.01" value={draft.rates[i]} onChange={e=>set({rates:draft.rates.map((x:number,j:number)=>i===j?(e.target.value===''?'':+e.target.value):x)})}/></label>)}
- {Object.entries(fields).filter(([k])=>price===(typeof (defaults as any)[k]==='number')).map(([k,l])=><label key={k}>{l}<input type={price?'number':k==='email'?'email':k==='tel'?'tel':'url'} step={k==='year'?1:0.01} value={draft[k]} onChange={e=>set({[k]:price&&e.target.value!==''?+e.target.value:e.target.value})}/></label>)}</div></div>}
+ {Object.entries(fields).filter(([k])=>price===(typeof (defaults as any)[k]==='number')).map(([k,l])=><label key={k}>{l}<input type={price?'number':k==='email'?'email':k==='tel'?'tel':'url'} step={k==='year'?1:0.01} value={draft[k]} onChange={e=>set({[k]:price&&e.target.value!==''?+e.target.value:e.target.value})}/></label>)}</div></div></>}
  </fieldset></div>
 }
+

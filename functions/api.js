@@ -1,7 +1,7 @@
 import {contracts,planAgreement} from '../contracts.js'
 import {validPhone} from '../phone.js'
 import {dispatch} from '../dispatch.js'
-import {minimum,duration,estimate,standardRates} from '../pricing.js'
+import {minStay,validMinimum,duration,estimate,standardRates} from '../pricing.js'
 import {session,active} from '../sessions.js'
 import {mailApi} from '../maildb.js'
 export async function onRequest(ctx){
@@ -35,7 +35,7 @@ if(new URL(req.url).searchParams.has('website')){
  const link=(x,re)=>typeof x==='string'&&x.length<1000&&re.test(x)
  const pic=n=>[3,4,6,7,8,9,10,11,13,14,19,20,24,26,30,36,37,39,40,42,43,44,46,48,49,50,51,52,58,59,61,63,67].includes(n)
  const dict=(o,fn)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.entries(o).every(fn)
- if(!s||typeof body.version!=='string'||!Number.isInteger(s.year)||s.year<2025||s.year>2100||!Array.isArray(s.rates)||s.rates.length!==4||!s.rates.every(x=>amount(x)&&x>0)||![s.clean,s.bond,s.longBond??500,s.extra,s.kwh].every(amount)||
+ if(!s||(s.minNights!==undefined&&!validMinimum(s.minNights))||typeof body.version!=='string'||!Number.isInteger(s.year)||s.year<2025||s.year>2100||!Array.isArray(s.rates)||s.rates.length!==4||!s.rates.every(x=>amount(x)&&x>0)||![s.clean,s.bond,s.longBond??500,s.extra,s.kwh].every(amount)||
  !link(s.tel,/^\+[0-9 ]{7,22}$/)||!link(s.email,/^[^\s@?&#]+@[^\s@?&#]+\.[^\s@?&#]+$/)||
  !link(s.fb,/^https:\/\/(www\.)?facebook\.com\//)||!link(s.map,/^https:\/\/((www\.|maps\.)?google\.(com|be|es)|maps\.app\.goo\.gl)\//)||
  !Array.isArray(s.slides)||s.slides.length!==5||!s.slides.every(pic)||!dict(s.photos,([k,v])=>/^\w*\|\d+$/.test(k)&&pic(v))||
@@ -80,7 +80,7 @@ if(editing){
 }
 const valid=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\d$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().startsWith(s)
 const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'})
-if(!valid(start)||!valid(end)||start>=end||(guest&&(start<today||duration(start,end)<minimum)))return reply(false,400)
+if(!valid(start)||!valid(end)||start>=end||(guest&&start<today))return reply(false,400)
 const previous=old?JSON.parse(old.info):{}
 const stayType=guest?'guest':data.stayType??previous.stayType??'guest'
 if(!['guest','friends','own'].includes(stayType))return reply(false,400)
@@ -101,6 +101,7 @@ if(!block){
  const exists=await db().prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='casa_site'").first()
  const site=exists&&await db().prepare('SELECT settings FROM casa_site WHERE id=1').first()
  const settings=site?JSON.parse(site.settings):standardRates
+ if(guest&&duration(start,end)<minStay(settings))return reply({minNights:minStay(settings)},422)
  cost=estimate(start,end,settings)
  if(!cost)return reply(false,400)
  info.deposit=cost.deposit
@@ -133,3 +134,4 @@ const result=editing?
 if(result.meta.changes)dispatch(ctx)
 return reply(true,result.meta.changes?200:409)
 }
+
