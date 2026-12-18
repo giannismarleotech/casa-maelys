@@ -38,7 +38,7 @@ for(const [i,l] of langs.entries()){
  if(!no)paths.push(canonical)
  }
 }
-write('public/beheer.html',template.replace('<body>',icons+'<body>').replace('<title>Casa Maëlys del Sol | Vakantie in Villamartín</title>','<title>Beheer | Casa Maëlys del Sol</title>'))
+write('public/beheer.html',template.replace('<link rel="icon" href="/beelden/casa.webp">','').replace('<body>',icons+'<link rel="manifest" href="/beheer.webmanifest"><link rel="stylesheet" href="/beheer-v1.css"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Casa Beheer">'+'<body>').replace('<title>Casa Maëlys del Sol | Vakantie in Villamartín</title>','<title>Beheer | Casa Maëlys del Sol</title>'))
 write('public/404.html','<!doctype html><html lang="nl"><meta charset="utf-8"><meta name="robots" content="noindex"><title>404 | '+brand+'</title>'+icons+'<body style="text-align:center;padding:12vh 1em;color:#153f42;background:#fcf8ee"><img src="/beelden/casa.webp" width="145" alt="'+brand+'"><h1>404</h1><p>Pagina niet gevonden · Page not found · Page introuvable · Seite nicht gefunden</p><a href="/">Nederlands</a> · <a href="/en/">English</a> · <a href="/fr/">Français</a> · <a href="/de/">Deutsch</a></body></html>')
 write('public/sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+paths.map(x=>'<url><loc>'+x+'</loc></url>').join('\n')+'\n</urlset>')
 if(paths.length!==28||new Set(paths).size!==28)throw Error('Sitemap count')
@@ -50,3 +50,4 @@ for(const canonical of paths){
  if(data.url!==canonical||!data.description||!data.name)throw Error('Metadata: '+path)
 }
 console.log('Verified 28 canonical pages, headings, language alternates, index directives and JSON-LD')
+

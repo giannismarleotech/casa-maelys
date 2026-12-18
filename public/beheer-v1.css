@@ -1,0 +1,22 @@
+.addCasa,.rail .quickCasa{display:none}
+@media(max-width:1180px){
+ .portal .addCasa,.rail:has([data-open=true]) .addCasa{display:block;grid-column:1/-1}
+ .addCasa button,.console .rail .addCasa button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:46px;width:100%;margin:0;background:#ffe5af;color:#103b3b;border:0;border-radius:12px;font:600 15px system-ui}
+ .addCasa dialog{margin:auto;padding:24px;width:min(90vw,360px);max-height:88dvh;border:0;border-radius:20px;background:#fffdf4;color:#103b3b;text-align:left}
+ .addCasa dialog::backdrop{background:#072828a8}
+ .addCasa dialog strong{font:26px Georgia}
+ .addCasa dialog p{color:#103b3b;font:16px/1.5 system-ui;margin:16px 0}
+ .console .rail{position:sticky;top:0;z-index:4;max-height:85dvh;overflow:auto;overscroll-behavior:contain;padding:7px 10px;gap:4px}
+ .console .rail .mobileMenu{margin:0;padding:8px 12px;width:auto}
+ .console .rail .quickCasa{display:grid;grid-column:1/-1;grid-template-columns:repeat(3,1fr);gap:4px}
+ .console .rail .quickCasa button{font:500 clamp(13px,3.7vw,15px) system-ui;min-width:0;min-height:44px;display:flex;justify-content:center;margin:0;padding:4px 0;color:white;background:#ffffff10;border-radius:9px}
+ .console .rail .quickCasa button[aria-current]{background:#ffe5af;color:#103b3b}
+ .console .rail .navscroll button{overflow-wrap:anywhere;min-width:0}
+ .console .desk{min-width:0;padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+ .owner :is(input,textarea,select),.portal input{font-size:16px!important;max-width:100%}
+ .owner button,.portal button{min-height:44px}
+ html{scroll-padding-top:120px}
+}
+@media(display-mode:standalone){.addCasa{display:none!important}}
+@media(max-height:520px) and (max-width:1180px){.console .rail{position:relative;max-height:none}html{scroll-padding-top:0}}
+@media(max-width:1180px){.console .studio .tools{position:relative;z-index:auto}.console .rail{align-self:start}}

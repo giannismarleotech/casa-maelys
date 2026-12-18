@@ -1,3 +1,4 @@
+import Install from './install'
 import {useState,useEffect} from 'react'
 import {Eye,EyeOff,LockKeyhole,Sun} from 'lucide-react'
 export default function Login({enter,busy,notice}:any){
@@ -57,5 +58,6 @@ export default function Login({enter,busy,notice}:any){
  <button type="submit" className="cta" disabled={busy||working}>{busy||working?'Even geduld…':login?'Aanmelden':reset?'Wachtwoord opslaan':'Herstellink aanvragen'}</button>
  <button type="button" className="under" disabled={working||busy} onClick={e=>{if(!reset)A(e.currentTarget.form?.elements.namedItem('username') instanceof HTMLInputElement?(e.currentTarget.form.elements.namedItem('username') as HTMLInputElement).value:'');change(login?'forgot':'login')}}>{login?'Wachtwoord vergeten?':'Terug naar aanmelden'}</button>
  {login&&<p>Je blijft maximaal 8 uur aangemeld. Meld je af als je dit toestel deelt.</p>}
- </>}<a className="under" href="/">Terug naar de website</a></form></div></div>
+ </>}{login&&<Install/>}<a className="under" href="/">Terug naar de website</a></form></div></div>
 }
+

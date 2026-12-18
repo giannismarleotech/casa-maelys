@@ -1,3 +1,4 @@
+import Install from './install'
 import Records,{Documents,localStamp} from './records'
 import IncomeView from './income-view'
 import {income,paymentGroup} from './income.js'
@@ -189,6 +190,8 @@ export default function Dashboard(){
  <div className="rail"><div className="brand"><Sun size={33}/><span>Casa Maëlys<br/><small>Del Sol · Beheer</small></span></div>
  <button type="button" className="mobileMenu" aria-expanded={menu} aria-controls="beheer-menu" onClick={()=>toggleMenu(!menu)}>{menu?'Menu sluiten':'Menu openen'}</button>
  <div id="beheer-menu" data-open={menu} className="navscroll">{tabs.map(([t,Icon,k],i)=><button key={t} aria-current={view===t?'page':undefined} onClick={()=>navigate(t,k)}><Icon size={19}/>{t}{i===1&&<b>{active.filter(x=>x.status==='Nieuw').length}</b>}</button>)}</div>
+ {!menu&&<div className="quickCasa">{tabs.slice(1,4).map(([t,,k])=><button type="button" key={t} aria-current={view===t?'page':undefined} onClick={()=>navigate(t,k)}>{t}</button>)}</div>}
+ <Install/>
  <a href="/" target="_blank" rel="noopener"><ExternalLink size={17}/>Website bekijken</a></div>
  <div className="desk">
  <div className="dashLine topbar"><div><small>Casa Maëlys del Sol</small><h1>{view}</h1></div><div className="util"><button onClick={()=>refresh()}><RefreshCw size={17}/>Vernieuwen</button><button onClick={()=>{if(!document.querySelector('.studio .cta:enabled')||confirm('Afmelden en niet-gepubliceerde wijzigingen verliezen?')){signout()}}}><LogOut size={17}/>Afmelden</button></div></div>
@@ -228,5 +231,6 @@ export default function Dashboard(){
  </>}
  {edit&&<Editor rates={rates} history={(id:string)=>{E(null);MI(id);V('E-mails')}} row={edit} close={()=>E(null)} busy={busy} save={save} error={error}/>}</div></div>
 }
+
 
 
