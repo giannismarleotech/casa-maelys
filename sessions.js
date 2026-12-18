@@ -42,7 +42,9 @@ export async function session(req,env,reply){
  await db.prepare('DELETE FROM casa_limits WHERE hash=?').bind(ip).run()
  await db.prepare('DELETE FROM casa_sessions WHERE expires<=unixepoch()').run()
  const id=crypto.randomUUID()+crypto.randomUUID()
- const created=await db.prepare("INSERT INTO casa_sessions(hash,expires,account) SELECT ?,unixepoch()+28800,id FROM casa_access WHERE id=? AND coalesce(digest,'')=?").bind(await sha(id+env.ADMIN_HASH),account,owner.digest).run()
+ const age=data.remember===true?30*86400:28800
+ const created=await db.prepare("INSERT INTO casa_sessions(hash,expires,account) SELECT ?,unixepoch()+?,id FROM casa_access WHERE id=? AND coalesce(digest,'')=?").bind(await sha(id+env.ADMIN_HASH),age,account,owner.digest).run()
  if(!created.meta.changes)return reply(false,403)
- return result(id,28800)
+ return result(id,age)
 }
+

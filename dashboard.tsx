@@ -122,6 +122,7 @@ export default function Dashboard(){
  const [year,setYear]=useState(''),[period,setPeriod]=useState(''),[group,setGroup]=useState('Alle')
  const [menu,toggleMenu]=useState(false)
  const resetting=useRef(location.hash.startsWith('#reset='))
+ const [opening,setOpening]=useState(!resetting.current)
  const [mailId,MI]=useState('')
  const [rates,setRates]=useState(standardRates)
  const [view,V]=useState('Overzicht')
@@ -135,16 +136,16 @@ export default function Dashboard(){
  async function signout(){
  try{const r=await authenticate({logout:true});if(!r.ok)throw Error();logout()}catch{alert('Afmelden mislukt. Controleer je verbinding en probeer opnieuw.')}
  }
- async function enter(code:string,username:string){
+ async function enter(code:string,username:string,remember:boolean){
  B(true);N('')
- try{const r=await authenticate({code,username});if(!r.ok){N(r.status===429?'Te veel pogingen. Probeer over 15 minuten opnieuw.':r.status===403?'E-mailadres of wachtwoord klopt niet. Probeer opnieuw.':'Aanmelden mislukt (HTTP '+r.status+'). Vernieuw de pagina en probeer opnieuw.');return}await refresh(false)}
+ try{const r=await authenticate({code,username,remember});if(!r.ok){N(r.status===429?'Te veel pogingen. Probeer over 15 minuten opnieuw.':r.status===403?'E-mailadres of wachtwoord klopt niet. Probeer opnieuw.':'Aanmelden mislukt (HTTP '+r.status+'). Vernieuw de pagina en probeer opnieuw.');return}await refresh(false)}
  catch{N('Controleer je verbinding en probeer opnieuw.')}finally{B(false)}
  }
- useEffect(()=>{document.title='Beheer | Casa Maëlys del Sol';if(!resetting.current)refresh(true)},[])
+ useEffect(()=>{document.title='Beheer | Casa Maëlys del Sol';if(!resetting.current)refresh(true).finally(()=>setOpening(false))},[])
  async function refresh(silent=false){
  const id=++seq.current
  try{
- const r=await fetch('/api?beheer',{cache:'no-store'})
+ const r=await fetch('/api?beheer',{cache:'no-store',signal:AbortSignal.timeout(15000)})
  if(id!==seq.current)return
  if(r.status===403){logout();if(!silent)N('Je sessie is verlopen. Meld je opnieuw aan.');return}
  if(!r.ok)throw Error()
@@ -156,8 +157,8 @@ export default function Dashboard(){
  useEffect(()=>{if(!token)return
  const reload=()=>{if(!document.hidden)refresh()}
  const timer=setInterval(reload,20000)
- window.addEventListener('focus',reload)
- return()=>{clearInterval(timer);window.removeEventListener('focus',reload)}
+ window.addEventListener('focus',reload);document.addEventListener('visibilitychange',reload)
+ return()=>{clearInterval(timer);window.removeEventListener('focus',reload);document.removeEventListener('visibilitychange',reload)}
  },[token])
  function open(r:Row){F('');E(r)}
  function add(block=false){const start=date||today();open({block,start,end:shift(start,1),status:block?'Blok':'Vast',n:'2'})}
@@ -170,6 +171,7 @@ export default function Dashboard(){
  E(null);Q('');D('');V(past(data)?'Archief':'Overzicht');G(past(data)?'Archief':'Actief');M(data.start.slice(0,7));N((data as any).issueContract?'Contract aangevraagd. Controleer de verzendstatus bij de e-mails.':data.action==='delete'?'Registratie verwijderd.':'Opgeslagen. De kalender is bijgewerkt.');await refresh()
  }catch{F('Geen verbinding. Controleer het overzicht voor je opnieuw opslaat.')}finally{B(false)}
  }
+ if(opening)return <div role="status" style={{minHeight:'100svh',display:'grid',placeContent:'center',textAlign:'center',background:'#fffdf4',color:'#103b3b'}}><Sun size={42} style={{margin:'0 auto 12px',color:'#bc8129'}}/>Casa Beheer openen…</div>
  if(!ready)return <Login enter={enter} busy={busy} notice={notice}/>
  const now=today(),first=new Date(month+'-01T00:00Z')
  const change=(n:number)=>{M(iso(new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+n,1))).slice(0,7));D('')}
@@ -231,6 +233,7 @@ export default function Dashboard(){
  </>}
  {edit&&<Editor rates={rates} history={(id:string)=>{E(null);MI(id);V('E-mails')}} row={edit} close={()=>E(null)} busy={busy} save={save} error={error}/>}</div></div>
 }
+
 
 
 

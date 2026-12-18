@@ -27,7 +27,7 @@ export default function Login({enter,busy,notice}:any){
  const form=new FormData(e.currentTarget),username=String(form.get('username')||'').trim(),password=String(form.get('code')||'').trim()
  if(!reset){A(username);if(!username||!e.currentTarget.elements.username.validity.valid){N('Vul een geldig e-mailadres in.');return}}
  if(login&&!password){N('Vul je dashboardwachtwoord in.');return}
- if(login){N('');return enter(password,username)}
+ if(login){N('');return enter(password,username,form.has('remember'))}
  if(reset&&password.length<14){N('Je wachtwoord is te kort. Kies minstens 14 tekens.');return}
  if(reset&&password!==String(form.get('repeat')).trim()){N('Vul twee keer hetzelfde wachtwoord in.');return}
  W(true);N('')
@@ -54,10 +54,12 @@ export default function Login({enter,busy,notice}:any){
  {(login||reset)&&<><label htmlFor="access">{reset?'Nieuw wachtwoord':'Wachtwoord dashboard'}</label><div className="passbox"><input id="access" name="code" type={show?'text':'password'} placeholder="Je dashboardwachtwoord" autoComplete={reset?'new-password':'current-password'} required minLength={reset?14:1} maxLength={256}/><button type="button" aria-label={show?'Wachtwoord verbergen':'Wachtwoord tonen'} aria-pressed={show} onClick={()=>S(!show)}>{show?<EyeOff/>:<Eye/>}</button></div></>}
  {reset&&<><p aria-live="polite">{length<14?length+" van 14 tekens":"Minimale lengte bereikt"}</p><label htmlFor="again">Herhaal je wachtwoord</label><div className="passbox"><input id="again" name="repeat" type={show?"text":"password"} autoComplete="new-password" required minLength={14} maxLength={256}/></div></>}
  {reset&&match&&<p role="status">{match}</p>}
+ {login&&<label style={{display:'flex',alignItems:'center',gap:12,minHeight:48,cursor:'pointer',lineHeight:1.4}}><input type="checkbox" name="remember" defaultChecked={!!(navigator as any).standalone||window.matchMedia('(display-mode: standalone)').matches} style={{width:22,height:22,minHeight:22,flexShrink:0,margin:0,accentColor:'#103b3b',appearance:'auto'}}/>30 dagen aangemeld blijven op dit toestel</label>}
  {(note||login&&notice)&&<p role="alert">{note||notice}</p>}
  <button type="submit" className="cta" disabled={busy||working}>{busy||working?'Even geduld…':login?'Aanmelden':reset?'Wachtwoord opslaan':'Herstellink aanvragen'}</button>
  <button type="button" className="under" disabled={working||busy} onClick={e=>{if(!reset)A(e.currentTarget.form?.elements.namedItem('username') instanceof HTMLInputElement?(e.currentTarget.form.elements.namedItem('username') as HTMLInputElement).value:'');change(login?'forgot':'login')}}>{login?'Wachtwoord vergeten?':'Terug naar aanmelden'}</button>
- {login&&<p>Je blijft maximaal 8 uur aangemeld. Meld je af als je dit toestel deelt.</p>}
+ {login&&<p>Vink dit alleen aan op je eigen toestel. Zonder vinkje blijf je maximaal 8 uur aangemeld.</p>}
  </>}{login&&<Install/>}<a className="under" href="/">Terug naar de website</a></form></div></div>
 }
+
 
