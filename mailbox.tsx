@@ -15,8 +15,11 @@ export default function Mailbox({token,rows,open,active,booking,clear}:any){
  const id=++seq.current
  try{const r=await call();if(id!==seq.current)return
  L(r.logs)
- if(full||!saved){S(r);D(r.config);N('')}
- else S((s:any)=>({...s,connected:r.connected,heartbeat:r.heartbeat}))
+ if(full){S(r);D(r.config);N('')}
+ else {
+ S((s:any)=>s?{...s,connected:r.connected,heartbeat:r.heartbeat}:r)
+ D((current:any)=>current??r.config)
+ }
  }catch(e:any){N(e.message)}
  }
  useEffect(()=>{if(active&&booking){F(booking);T(2);clear()}},[active,booking])
@@ -41,7 +44,7 @@ export default function Mailbox({token,rows,open,active,booking,clear}:any){
  return <div className="studio mails">
  <div className="mailBanner"><b>Meldingen en antwoorden · {ownerInbox}</b><span>{saved.connected?'Verzonden via '+sender+'':'Verzending niet gereed · controleer Brevo-sleutel en planner'}</span><strong>{saved.config.live&&saved.connected?'Automatisch aan':'Automatisch uit'}</strong></div>
  <div className="dashLine"><div className="util">{['Sjablonen','Praktische gegevens','Verzendgeschiedenis'].map((l,i)=><button key={i} aria-pressed={tab===i} onClick={()=>T(i)}>{l}</button>)}</div>
- <div className="util">{dirty&&<button disabled={busy} onClick={()=>confirm('Lokale wijzigingen verwijderen?')&&refresh(true)}>Annuleren</button>}<button disabled={!dirty||busy} className="cta" onClick={()=>send('save')}>{dirty?'Alles opslaan':'Opgeslagen'}</button></div></div>
+ <div className="util"><button style={{visibility:dirty?"visible":"hidden"}} disabled={!dirty||busy} onClick={()=>{if(confirm('Lokale wijzigingen verwijderen?')){D(saved.config);N('')}}}>Annuleren</button><button disabled={!dirty||busy} className="cta" onClick={()=>send('save')}>{dirty?'Alles opslaan':'Opgeslagen'}</button></div></div>
  <div role="status">{notice}</div>
  <fieldset disabled={busy}>
  <label className="mailCheck"><input type="checkbox" checked={draft.live} disabled={!saved.connected&&!draft.live} onChange={e=>set({live:e.target.checked})}/>Automatisch versturen na opslaan</label>
@@ -52,6 +55,7 @@ export default function Mailbox({token,rows,open,active,booking,clear}:any){
  <p>{index===11?'Laat {antwoord} in dit bericht staan. Je vult het antwoord in bij de boeking.':index>8?'Na het opslaan van deze status krijgt de gast bericht.':index===8?'Alleen naar '+ownerInbox:index===2?'Bij goedkeuring gaan de betaalgegevens naar de gast. Na registratie van de waarborg volgt de definitieve bevestiging.':index===3?'Dit aantal dagen bepaalt ook de betaaldeadline voor de huur. Alleen bij openstaande huur of waarborg.':index>=4?'Alleen bij bevestigde verblijven, vanaf 9 uur Spaanse tijd.':'Bij deze statuswijziging gaat de mail naar de gast.'}</p>
  <label>Onderwerp<input maxLength={150} value={t.subject} onChange={e=>edit({subject:e.target.value})}/></label>
  <label>Bericht<textarea rows={13} ref={input} maxLength={6000} value={t.body} onChange={e=>edit({body:e.target.value})}/></label>
+ {dirty&&<div className="util"><button type="button" className="cta" disabled={busy} onClick={()=>send('save')}>{busy?'Bezig…':'Alle wijzigingen opslaan'}</button><span role="status">{notice||'Nog niet opgeslagen'}</span></div>}
  <details><summary>Gegevens invoegen</summary><div className="util">{tokens.filter(k=>k!=='antwoord'||index===11).map(k=><button key={k} onClick={()=>{const el=input.current!,a=el.selectionStart;edit({body:t.body.slice(0,a)+'{'+k+'}'+t.body.slice(el.selectionEnd)});requestAnimationFrame(()=>{el.focus();el.setSelectionRange(a+k.length+2,a+k.length+2)})}}>{'{'+k+'}'}</button>)}</div></details>
  <button className="under" onClick={()=>confirm('Dit sjabloon terugzetten naar de standaardtekst?')&&edit({...initial.templates[index]})}>Standaard herstellen</button></div>
  <div><label>Voorbeeld met<select value={preview} onChange={e=>P(e.target.value)}><option value="">Voorbeeldgast · Lotte</option>{rows.filter((x:any)=>!x.block).map((x:any)=><option key={x.id} value={x.id}>{x.name} · {x.start}</option>)}</select></label>
@@ -66,3 +70,4 @@ export default function Mailbox({token,rows,open,active,booking,clear}:any){
  {b&&<div className="util"><button onClick={()=>open(b)}>Boeking openen</button><button disabled={dirty||!saved.connected||!saved.config.live||!saved.config.templates[log.kind].active||['Wacht','Bezig'].includes(log.state)} onClick={()=>send('resend',log.id)}>Opnieuw versturen</button></div>}</details>})}</div>}
  </fieldset></div>
 }
+
