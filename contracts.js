@@ -25,14 +25,22 @@ export function base64(bytes){
  for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192))
  return btoa(s)
 }
-export async function planAgreement(db,old,info,start,end,status,id,action){
+export async function planAgreement(db,old,info,start,end,status,id,action,external){
  if(info.block)return
  const prev=old?JSON.parse(old.info):{}
  if(status!=='Vast'){
+ if(prev.externalAt)info.externalAt=prev.externalAt
  if(prev.signedAt){info.signedAt=prev.signedAt;info.agreement=prev.agreement}
  return
  }
  const changed=old?.status!=='Vast'||start!==old.start||end!==old.end||['name','email','total','deposit','n','phone'].some(k=>(prev[k]??'')!==(info[k]??''))
+ if(external===true||(external==null&&prev.externalAt)){
+  if(action||prev.signedAt||(!old&&external!==true))throw Error('conflicting contract')
+  if(changed&&external!==true)throw Error('confirm external contract')
+  info.externalAt=changed||!prev.externalAt?stamp():prev.externalAt
+  return
+ }
+ if(prev.externalAt&&external===false)action=true
  if(!changed&&!action){
  if(prev.agreement){info.agreement=prev.agreement;info.signedAt=prev.signedAt||null}
  return
@@ -124,3 +132,4 @@ export async function contracts(ctx,admin,reply){
  if(!result.meta.changes)return reply(false,409)
  return pdf(bytes,t.ref)
 }
+

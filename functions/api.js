@@ -124,7 +124,7 @@ const check=guest||['Vast','Optie','Blok'].includes(status)
 const key=editing?id:crypto.randomUUID()
 const guard=check?" AND NOT EXISTS (SELECT 1 FROM bookings WHERE "+occupied+" AND start<? AND end>? AND id<>?)":""
 if(!guest){
- try{await planAgreement(db(),old,info,start,end,status,key,data.issueContract===true)}catch{return reply(false,422)}
+ try{await planAgreement(db(),old,info,start,end,status,key,data.issueContract===true,data.externalContract)}catch{return reply(false,422)}
 }
 const args=check?[end,start,key]:[]
 const json=JSON.stringify(info)
@@ -134,4 +134,5 @@ const result=editing?
 if(result.meta.changes)dispatch(ctx)
 return reply(true,result.meta.changes?200:409)
 }
+
 
