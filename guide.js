@@ -6,7 +6,7 @@ export const routesInfo=[
  ['Vanaf Alicante (ALC)','Aeropuerto Alicante-Elche Miguel Hernández','Ongeveer 55 km en 40 minuten rijden. Reken voor een taxi op € 70 tot € 90.'],
  ['Vanaf Murcia (RMU)','Aeropuerto Internacional Región de Murcia, Corvera','Ongeveer 60 km en 45 minuten rijden. Reken voor een taxi op € 80 tot € 100.']
 ]
-export const arrival=['Controleer of alles schoon en in orde is.','Geef de meterstanden van water en elektriciteit door aan de sleutelbeheerder.','Meld schade of problemen zo snel mogelijk.','Controleer of jullie alle sleutels hebben ontvangen.']
+export const arrival=['Controleer of alles schoon en in orde is.','Meld schade of problemen zo snel mogelijk.','Controleer of jullie alle sleutels hebben ontvangen.']
 export const stay=['Respecteer de rust van de buren.','Neem geen glas mee naar het zwembad.','Sluit ramen en deuren wanneer de airco aanstaat.','Laat geen etensresten buiten liggen.','Leg de tuinkussens binnen bij slecht weer en telkens als jullie weggaan.','Sluit rolluiken, schuiframen en deuren goed af bij vertrek en voor het slapengaan.']
 export const leave=['Maak de koelkast leeg.','Gooi het afval weg en verwijder alle vuilniszakjes.','Leg gebruikte handdoeken en bedlinnen samen in de badkamer.','Schakel de airco in alle kamers uit.','Controleer of alle kranen dicht zijn en niet druppen.','Leg de tuinkussens binnen.','Sluit rolluiken, schuiframen en deuren goed af.','Laat het appartement netjes achter en meld schade of defecten.']
 export const near='Wandel naar Villamartín Plaza voor tapas, live muziek en een terrasje. De stranden liggen op ongeveer 4 km. Met de auto zijn jullie in zo’n 10 minuten bij La Zenia Boulevard en in minder dan een halfuur in Torrevieja.'
@@ -40,3 +40,4 @@ export const devices=[
  ['Wasmachine','De wasmachine werkt zoals een gewone wasmachine.'],
  ['Berging en spelletjes','De producten en materialen in de kast in de berging mogen jullie gebruiken. Daar liggen ook petanqueballen en padelrackets. Leg alles na gebruik netjes terug. In de tv-kast vinden jullie gezelschapsspelletjes.']
 ]
+
