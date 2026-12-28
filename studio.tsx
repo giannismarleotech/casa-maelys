@@ -79,8 +79,8 @@ export default function Studio({token,mode}:any){
  additions.push({id,title:'Casa Maëlys del Sol – foto '+(albumList.length+additions.length+1),group:'Binnen'})
  }catch{failed.push(file.name)}
  }
- if(additions.length)set({album:[...albumList,...additions]})
- B(false);N(additions.length+' foto’s klaar. '+(failed.length?'Mislukt: '+failed.join(', ')+'. Probeer JPG of PNG. ':'')+'Klik op Publiceren om ze online te zetten.')
+ if(additions.length)set({album:[...additions,...albumList]})
+ B(false);N((additions.length===1?'1 foto klaar. ':additions.length?additions.length+' foto’s klaar. ':'')+(failed.length?'Niet geladen: '+failed.join(', ')+'. Probeer een andere foto of een schermafbeelding. ':''))
  }
  function move(i:number,j:number){
  const a=albumList.slice()
@@ -91,8 +91,8 @@ export default function Studio({token,mode}:any){
  if(confirm('Foto uit de galerij verwijderen bij de volgende publicatie?'))set({album:albumList.filter(x=>x.id!==id)})
  }
  const pick=(id:number,fn:any)=><select value={id} onChange={e=>fn(+e.target.value)}>{Object.entries({...labels,...Object.fromEntries(albumList.map(x=>[x.id,x.title]))}).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select>
- return <div className="studio"><div className="dashLine tools"><b>{dirty?'Ongepubliceerde wijzigingen':'Websitebeheer'}</b><div className="util"><button disabled={busy||!dirty} onClick={()=>confirm('Alle wijzigingen sinds de laatste publicatie wissen?')&&reset()}><Undo2 size={16}/>Terugzetten</button><button disabled={busy||!dirty} className="cta" onClick={publish}><Upload size={16}/>{busy?'Bezig…':'Publiceren'}</button></div></div>
- <div role="status">{msg}</div>
+ return <div className="studio">{!album&&<><div className="dashLine tools"><b>{dirty?'Ongepubliceerde wijzigingen':'Websitebeheer'}</b><div className="util"><button disabled={busy||!dirty} onClick={()=>confirm('Alle wijzigingen sinds de laatste publicatie wissen?')&&reset()}><Undo2 size={16}/>Terugzetten</button><button disabled={busy||!dirty} className="cta" onClick={publish}><Upload size={16}/>{busy?'Bezig…':'Publiceren'}</button></div></div>
+ <div role="status">{msg}</div></>}
  <fieldset disabled={busy}>
  {visual?<><div className="dashLine"><select aria-label="Pagina" value={page} onChange={e=>P(e.target.value)}>{Object.entries(pages).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select><div className="util"><button aria-pressed={!mobile} onClick={()=>M(false)}><Monitor size={17}/>Breed</button><button aria-pressed={mobile} onClick={()=>M(true)}><Smartphone size={17}/>Mobiel</button></div></div>
  <div className="canvas"><div className="inspector"><b>Tekst of foto wijzigen</b><p>Klik in het voorbeeld of kies een tekst hieronder. Dezelfde tekst op deze pagina wijzigt overal mee. Kop- en voettekst gelden voor de hele site.</p>
@@ -101,18 +101,25 @@ export default function Studio({token,mode}:any){
  {slot&&<label>Foto uit de collectie{pick(draft.photos[slot]||+slot.split('|')[1],(n:number)=>{set({photos:{...draft.photos,[slot]:n}});const img=frame.current!.contentDocument!.querySelector('img[data-slot="'+slot+'"]')!;img.removeAttribute('srcset');img.setAttribute('src',n>=1000?'/api?beeld='+n:'/beelden/'+n+'-960.webp')})}</label>}
  <p>Wijzig tarieven, contactgegevens en hoofdfoto’s via het zijmenu.</p></div>
  <iframe ref={frame} key={page+rev} title="Websitevoorbeeld" style={{maxWidth:mobile?390:'100%'}} src={'/'+page+'?studio'}/></div></>:album?<fieldset disabled={busy} style={{border:0,minWidth:0,padding:0,margin:0}}>
- <h3>Eigen foto's</h3><p>Voeg foto's toe aan de galerij. Kies ze hieronder ook voor de vijf plekken op de startpagina. Publiceer wanneer alles klaar is.</p>
- <div style={{display:'flex',gap:12,flexWrap:'wrap',marginBottom:14}}>
- {['Kies uit fotobibliotheek','Kies bestanden'].map((name,i)=><label key={name} style={{display:'inline-flex',position:'relative',overflow:'hidden',alignItems:'center',padding:'12px 16px',minHeight:46,background:i?'#e6efec':'#124e51',color:i?'#124e51':'white',borderRadius:14,cursor:'pointer'}}>
- {name}<input aria-label={name} style={{position:'absolute',inset:0,width:'100%',height:'100%',opacity:0,cursor:'pointer'}} type="file" multiple accept={i?undefined:'image/*'} onChange={e=>{const files=Array.from(e.target.files||[]);e.target.value='';upload(files)}}/></label>)}
- </div><p>Je kunt meerdere foto's tegelijk kiezen. Ook iPhone-foto’s (HEIC) worden op je toestel omgezet.</p>
- <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,240px),1fr))',gap:16,margin:'18px 0'}}>
- {albumList.map((x,i)=><div key={x.id} draggable onDragStart={e=>e.dataTransfer.setData('text/casa',String(i))} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();const n=e.dataTransfer.getData('text/casa');if(n!==''&&albumList[+n])move(+n,i)}} style={{background:'white',padding:12,borderRadius:14,display:'grid',gap:8,minWidth:0}}>
- <img draggable={false} loading="lazy" src={'/api?beeld='+x.id} style={{width:'100%',height:165,objectFit:'cover',borderRadius:10}} alt={x.title}/>
+ <style>{'.studio .casaPhotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,165px),1fr));gap:12px;margin:12px 0}.studio .casaPhotos summary,.studio .casaCover summary{padding:12px 3px;cursor:pointer;font-weight:600}.studio .casaPhotos button{min-height:44px}.studio .casaPhotos input,.studio .casaPhotos select{width:100%;min-width:0;font-size:16px;box-sizing:border-box}'}</style>
+ <div style={{display:'grid',gap:10,marginBottom:14}}>
+ <input id="casaChoose" type="file" accept="image/*" multiple hidden style={{display:'none'}} onChange={e=>{const files=Array.from(e.target.files||[]);e.target.value='';upload(files)}}/>
+ <button type="button" onClick={()=>document.getElementById('casaChoose')?.click()} style={{width:'100%',justifyContent:'center',minHeight:54,fontSize:17,fontWeight:600,borderRadius:14,background:dirty?'#e6efec':'#124e51',color:dirty?'#124e51':'white'}}>{dirty?'+ Nog foto’s kiezen':'+ Foto’s kiezen'}</button>
+ <div role="status" style={{overflowWrap:'anywhere'}}>{msg||(!dirty?'Kies één of meer foto’s uit je galerij.':'Bekijk je wijzigingen en zet ze daarna online.')}</div>
+ {dirty&&<button type="button" className="cta" onClick={publish} style={{width:'100%',justifyContent:'center',minHeight:54,fontSize:17,borderRadius:14}}>{busy?'Even geduld…':'Publiceren'}</button>}
+ {dirty&&<button type="button" onClick={()=>confirm('Alle wijzigingen sinds de laatste publicatie wissen?')&&reset()}>Wijzigingen annuleren</button>}
+ {!dirty&&!busy&&msg.startsWith('Gepubliceerd')&&<a href="/fotos" target="_blank" rel="noopener">Bekijk de galerij</a>}
+ </div>
+ <details className="casaCover"><summary>De 5 hoofdfoto’s op de startpagina wijzigen</summary><div className="photoSet">{draft.slides.map((id:number,j:number)=><label key={j}>Foto {j+1}<img src={id>=1000?'/api?beeld='+id:'/beelden/'+id+'-480.webp'} alt={labels[id]}/>{pick(id,(v:number)=>set({slides:draft.slides.map((x:number,i:number)=>i===j?v:x)}))}</label>)}</div></details>
+ {albumList.length>0&&<h3>Mijn foto’s ({albumList.length})</h3>}
+ <div className="casaPhotos">
+ {albumList.map((x,i)=><div key={x.id} draggable onDragStart={e=>e.dataTransfer.setData('text/casa',String(i))} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();const n=e.dataTransfer.getData('text/casa');if(n!==''&&albumList[+n])move(+n,i)}} style={{background:'white',padding:10,borderRadius:14,minWidth:0,alignSelf:'start'}}>
+ <img draggable={false} loading="lazy" src={'/api?beeld='+x.id} style={{width:'100%',height:140,objectFit:'contain',borderRadius:10}} alt={x.title}/>
+ <details><summary>Foto aanpassen</summary>
  <input aria-label="Fotobeschrijving" maxLength={100} value={x.title} onChange={e=>set({album:albumList.map(y=>y===x?{...x,title:e.target.value}:y)})}/>
  <select aria-label="Categorie" value={x.group} onChange={e=>set({album:albumList.map(y=>y===x?{...x,group:e.target.value}:y)})}>{['Binnen','Buiten','Omgeving'].map(g=><option key={g}>{g}</option>)}</select>
- <div style={{display:'flex',gap:6,flexWrap:'wrap'}}><button disabled={!i} onClick={()=>move(i,i-1)}>Eerder</button><button disabled={i===albumList.length-1} onClick={()=>move(i,i+1)}>Later</button><button onClick={()=>remove(x.id)}>Verwijder</button></div></div>)}
- </div><h3>Startpagina</h3><div className="photoSet">{draft.slides.map((id:number,j:number)=><label key={j}>Foto {j+1}<img src={id>=1000?'/api?beeld='+id:'/beelden/'+id+'-480.webp'} alt={labels[id]}/>{pick(id,(v:number)=>set({slides:draft.slides.map((x:number,i:number)=>i===j?v:x)}))}</label>)}</div></fieldset>:
+ <div style={{display:'flex',gap:6,flexWrap:'wrap'}}><button disabled={!i} onClick={()=>move(i,i-1)}>Eerder</button><button disabled={i===albumList.length-1} onClick={()=>move(i,i+1)}>Later</button><button onClick={()=>remove(x.id)}>Verwijder</button></div></details></div>)}
+ </div></fieldset>:
  <>{price&&<div className="settings" style={{marginBottom:20,borderLeft:'4px solid #d59b48',padding:'18px',background:'#fff9ed',borderRadius:12}}>
  <h2>Minimumverblijf</h2>
  <div className="dashPair">
