@@ -62,25 +62,30 @@ export default function Studio({token,mode}:any){
  const additions=[],failed=[]
  for(const file of files){
  N('Foto '+(1+additions.length+failed.length)+' van '+files.length+' verwerken…')
+ let stage='Kan foto niet openen. Download ze eerst op je toestel.'
  try{
  let jpeg:Blob
  try{jpeg=await compressImage(file)}catch{
  const header=new TextDecoder().decode(await file.slice(0,40).arrayBuffer())
  if(!/ftyp(heic|heix|mif1|hevc|hevx|heis)/i.test(header)&&!/^image\/hei[cf]/i.test(file.type)&&!/.+\.hei[cf]$/i.test(file.name))throw Error()
  N('iPhone-foto omzetten…')
+ stage='Omzetten mislukt. Kies in Foto’s bij Opties de meest compatibele versie.'
  const convert=await loadHeic()
  const result=await convert({blob:file,toType:'image/jpeg',quality:.92})
  jpeg=await compressImage(Array.isArray(result)?result[0]:result)
  }
- const res=await fetch('/api?beeld',{method:'POST',headers:{'X-Casa':'photo'},body:jpeg})
- if(!res.ok)throw Error()
+ stage='Verbinding onderbroken. Probeer opnieuw.'
+ N('Foto '+(1+additions.length+failed.length)+' van '+files.length+' opslaan…')
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),60000)
+ const res=await fetch('/api?beeld',{method:'POST',headers:{'X-Casa':'photo','Content-Type':'image/jpeg'},body:await jpeg.arrayBuffer(),signal:controller.signal}).finally(()=>clearTimeout(timer))
+ if(!res.ok){stage=res.status===403?'Toegang geweigerd. Meld je opnieuw aan.':'Opslaan mislukt ('+res.status+').';throw Error()}
  const {id}=await res.json()
  if(!Number.isSafeInteger(id))throw Error()
  additions.push({id,title:'Casa Maëlys del Sol – foto '+(albumList.length+additions.length+1),group:'Binnen'})
- }catch{failed.push(file.name)}
+ }catch{failed.push(file.name+' — '+stage)}
  }
  if(additions.length)set({album:[...additions,...albumList]})
- B(false);N((additions.length===1?'1 foto klaar. ':additions.length?additions.length+' foto’s klaar. ':'')+(failed.length?'Niet geladen: '+failed.join(', ')+'. Probeer een andere foto of een schermafbeelding. ':''))
+ B(false);N((additions.length===1?'1 foto klaar. ':additions.length?additions.length+' foto’s klaar. ':'')+(failed.length?'Niet geladen: '+failed.join(', '):''))
  }
  function move(i:number,j:number){
  const a=albumList.slice()
@@ -103,8 +108,8 @@ export default function Studio({token,mode}:any){
  <iframe ref={frame} key={page+rev} title="Websitevoorbeeld" style={{maxWidth:mobile?390:'100%'}} src={'/'+page+'?studio'}/></div></>:album?<fieldset disabled={busy} style={{border:0,minWidth:0,padding:0,margin:0}}>
  <style>{'.studio .casaPhotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,165px),1fr));gap:12px;margin:12px 0}.studio .casaPhotos summary,.studio .casaCover summary{padding:12px 3px;cursor:pointer;font-weight:600}.studio .casaPhotos button{min-height:44px}.studio .casaPhotos input,.studio .casaPhotos select{width:100%;min-width:0;font-size:16px;box-sizing:border-box}'}</style>
  <div style={{display:'grid',gap:10,marginBottom:14}}>
- <input id="casaChoose" type="file" accept="image/*" multiple hidden style={{display:'none'}} onChange={e=>{const files=Array.from(e.target.files||[]);e.target.value='';upload(files)}}/>
- <button type="button" onClick={()=>document.getElementById('casaChoose')?.click()} style={{width:'100%',justifyContent:'center',minHeight:54,fontSize:17,fontWeight:600,borderRadius:14,background:dirty?'#e6efec':'#124e51',color:dirty?'#124e51':'white'}}>{dirty?'+ Nog foto’s kiezen':'+ Foto’s kiezen'}</button>
+ <label style={{position:'relative',display:'grid',placeItems:'center',minHeight:54,fontSize:17,fontWeight:600,borderRadius:14,background:'#124e51',color:'white',overflow:'hidden'}}>{dirty?'Nog foto’s toevoegen':'Foto’s uit je galerij toevoegen'}
+ <input id="casaChoose" aria-label="Foto’s uit je galerij toevoegen" type="file" accept="image/*" multiple style={{position:'absolute',inset:0,width:'100%',height:'100%',display:'block',opacity:0,cursor:'pointer',margin:0}} onChange={async e=>{const input=e.currentTarget;try{await upload(Array.from(input.files||[]))}finally{input.value=''}}}/></label>
  <div role="status" style={{overflowWrap:'anywhere'}}>{msg||(!dirty?'Kies één of meer foto’s uit je galerij.':'Bekijk je wijzigingen en zet ze daarna online.')}</div>
  {dirty&&<button type="button" className="cta" onClick={publish} style={{width:'100%',justifyContent:'center',minHeight:54,fontSize:17,borderRadius:14}}>{busy?'Even geduld…':'Publiceren'}</button>}
  {dirty&&<button type="button" onClick={()=>confirm('Alle wijzigingen sinds de laatste publicatie wissen?')&&reset()}>Wijzigingen annuleren</button>}
@@ -147,7 +152,10 @@ async function loadHeic(){
 async function compressImage(file:Blob){
  const img=new Image(),url=URL.createObjectURL(file)
  try{
- img.src=url;await img.decode()
+ try{img.src=url;await img.decode()}catch{
+ const src=await new Promise<string>((ok,no)=>{const reader=new FileReader();reader.onload=()=>ok(String(reader.result));reader.onerror=no;reader.readAsDataURL(file)})
+ await new Promise<void>((ok,no)=>{img.onload=()=>ok();img.onerror=no;img.src=src})
+ }
  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d')!
  try{
  for(const edge of [1920,1440,1080,800]){
