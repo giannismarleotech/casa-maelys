@@ -63,7 +63,15 @@ export default function Studio({token,mode}:any){
  for(const file of files){
  N('Foto '+(1+additions.length+failed.length)+' van '+files.length+' verwerken…')
  try{
- const jpeg=await compressImage(file)
+ let jpeg:Blob
+ try{jpeg=await compressImage(file)}catch{
+ const header=new TextDecoder().decode(await file.slice(0,40).arrayBuffer())
+ if(!/ftyp(heic|heix|mif1|hevc|hevx|heis)/i.test(header)&&!/^image\/hei[cf]/i.test(file.type)&&!/.+\.hei[cf]$/i.test(file.name))throw Error()
+ N('iPhone-foto omzetten…')
+ const convert=await loadHeic()
+ const result=await convert({blob:file,toType:'image/jpeg',quality:.92})
+ jpeg=await compressImage(Array.isArray(result)?result[0]:result)
+ }
  const res=await fetch('/api?beeld',{method:'POST',headers:{'X-Casa':'photo'},body:jpeg})
  if(!res.ok)throw Error()
  const {id}=await res.json()
@@ -94,7 +102,10 @@ export default function Studio({token,mode}:any){
  <p>Wijzig tarieven, contactgegevens en hoofdfoto’s via het zijmenu.</p></div>
  <iframe ref={frame} key={page+rev} title="Websitevoorbeeld" style={{maxWidth:mobile?390:'100%'}} src={'/'+page+'?studio'}/></div></>:album?<fieldset disabled={busy} style={{border:0,minWidth:0,padding:0,margin:0}}>
  <h3>Eigen foto's</h3><p>Voeg foto's toe aan de galerij. Kies ze hieronder ook voor de vijf plekken op de startpagina. Publiceer wanneer alles klaar is.</p>
- <input aria-label="Foto’s toevoegen" style={{maxWidth:'100%',padding:10}} type="file" multiple accept="image/jpeg,image/png,image/webp,image/heic,image/heif" onChange={e=>{const files=Array.from(e.target.files||[]);e.target.value='';upload(files)}}/>
+ <div style={{display:'flex',gap:12,flexWrap:'wrap',marginBottom:14}}>
+ {['Kies uit fotobibliotheek','Kies bestanden'].map((name,i)=><label key={name} style={{display:'inline-flex',position:'relative',overflow:'hidden',alignItems:'center',padding:'12px 16px',minHeight:46,background:i?'#e6efec':'#124e51',color:i?'#124e51':'white',borderRadius:14,cursor:'pointer'}}>
+ {name}<input aria-label={name} style={{position:'absolute',inset:0,width:'100%',height:'100%',opacity:0,cursor:'pointer'}} type="file" multiple accept={i?undefined:'image/*'} onChange={e=>{const files=Array.from(e.target.files||[]);e.target.value='';upload(files)}}/></label>)}
+ </div><p>Je kunt meerdere foto's tegelijk kiezen. Ook iPhone-foto’s (HEIC) worden op je toestel omgezet.</p>
  <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,240px),1fr))',gap:16,margin:'18px 0'}}>
  {albumList.map((x,i)=><div key={x.id} draggable onDragStart={e=>e.dataTransfer.setData('text/casa',String(i))} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();const n=e.dataTransfer.getData('text/casa');if(n!==''&&albumList[+n])move(+n,i)}} style={{background:'white',padding:12,borderRadius:14,display:'grid',gap:8,minWidth:0}}>
  <img draggable={false} loading="lazy" src={'/api?beeld='+x.id} style={{width:'100%',height:165,objectFit:'cover',borderRadius:10}} alt={x.title}/>
@@ -118,11 +129,20 @@ export default function Studio({token,mode}:any){
 }
 
 
-async function compressImage(file:File){
+async function loadHeic(){
+ if(!(window as any).heic2any)await new Promise<void>((ready,fail)=>{
+ const script=document.createElement('script')
+ script.src='/heic2any-0.0.4.js';script.onload=()=>ready();script.onerror=fail
+ document.head.appendChild(script)
+ })
+ return (window as any).heic2any
+}
+async function compressImage(file:Blob){
  const img=new Image(),url=URL.createObjectURL(file)
  try{
  img.src=url;await img.decode()
  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d')!
+ try{
  for(const edge of [1920,1440,1080,800]){
  const scale=Math.min(1,edge/Math.max(img.naturalWidth,img.naturalHeight))
  canvas.width=Math.max(1,Math.round(img.naturalWidth*scale))
@@ -132,5 +152,6 @@ async function compressImage(file:File){
  if(blob&&blob.size<=950000)return blob
  }
  throw Error()
- }finally{URL.revokeObjectURL(url)}
+ }finally{canvas.width=canvas.height=1}
+ }finally{img.removeAttribute("src");URL.revokeObjectURL(url)}
 }

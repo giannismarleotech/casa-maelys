@@ -1,13 +1,14 @@
 {
   "type": "module",
   "scripts": {
-    "build": "node photos.mjs && esbuild main.tsx --bundle --minify --inject:./jsx.js --jsx-factory=el --jsx-fragment=Frag --outfile=public/app.js && node version-assets.mjs && node seo.mjs"
+    "build": "cp node_modules/heic2any/dist/heic2any.min.js public/heic2any-0.0.4.js && node photos.mjs && esbuild main.tsx --bundle --minify --inject:./jsx.js --jsx-factory=el --jsx-fragment=Frag --outfile=public/app.js && node version-assets.mjs && node seo.mjs"
   },
   "dependencies": {
     "react": "19.2.6",
     "react-dom": "19.2.6",
     "lucide-react": "1.31.0",
     "esbuild": "0.28.0",
-    "sharp": "0.34.5"
+    "sharp": "0.34.5",
+    "heic2any": "0.0.4"
   }
 }
