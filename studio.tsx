@@ -54,7 +54,35 @@ export default function Studio({token,mode}:any){
  S({settings:draft,version:(await r.json()).version});N('Gepubliceerd. Open de website om het resultaat te bekijken.')
  }catch{N('Verbinding onderbroken. Controleer de website.')}finally{B(false)}
  }
- const pick=(id:number,fn:any)=><select value={id} onChange={e=>fn(+e.target.value)}>{Object.entries(labels).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select>
+ const albumList=draft.album||[]
+ async function upload(files:File[]){
+ if(!files.length)return
+ if(files.length+albumList.length>80){N('Kies maximaal '+(80-albumList.length)+' nieuwe foto’s.');return}
+ B(true)
+ const additions=[],failed=[]
+ for(const file of files){
+ N('Foto '+(1+additions.length+failed.length)+' van '+files.length+' verwerken…')
+ try{
+ const jpeg=await compressImage(file)
+ const res=await fetch('/api?beeld',{method:'POST',headers:{'X-Casa':'photo'},body:jpeg})
+ if(!res.ok)throw Error()
+ const {id}=await res.json()
+ if(!Number.isSafeInteger(id))throw Error()
+ additions.push({id,title:'Casa Maëlys del Sol – foto '+(albumList.length+additions.length+1),group:'Binnen'})
+ }catch{failed.push(file.name)}
+ }
+ if(additions.length)set({album:[...albumList,...additions]})
+ B(false);N(additions.length+' foto’s klaar. '+(failed.length?'Mislukt: '+failed.join(', ')+'. Probeer JPG of PNG. ':'')+'Klik op Publiceren om ze online te zetten.')
+ }
+ function move(i:number,j:number){
+ const a=albumList.slice()
+ a.splice(j,0,...a.splice(i,1));set({album:a})
+ }
+ function remove(id:number){
+ if(draft.slides.includes(id)||Object.values(draft.photos).includes(id)){N('Vervang deze foto eerst waar ze op de website gebruikt wordt.');return}
+ if(confirm('Foto uit de galerij verwijderen bij de volgende publicatie?'))set({album:albumList.filter(x=>x.id!==id)})
+ }
+ const pick=(id:number,fn:any)=><select value={id} onChange={e=>fn(+e.target.value)}>{Object.entries({...labels,...Object.fromEntries(albumList.map(x=>[x.id,x.title]))}).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select>
  return <div className="studio"><div className="dashLine tools"><b>{dirty?'Ongepubliceerde wijzigingen':'Websitebeheer'}</b><div className="util"><button disabled={busy||!dirty} onClick={()=>confirm('Alle wijzigingen sinds de laatste publicatie wissen?')&&reset()}><Undo2 size={16}/>Terugzetten</button><button disabled={busy||!dirty} className="cta" onClick={publish}><Upload size={16}/>{busy?'Bezig…':'Publiceren'}</button></div></div>
  <div role="status">{msg}</div>
  <fieldset disabled={busy}>
@@ -62,9 +90,18 @@ export default function Studio({token,mode}:any){
  <div className="canvas"><div className="inspector"><b>Tekst of foto wijzigen</b><p>Klik in het voorbeeld of kies een tekst hieronder. Dezelfde tekst op deze pagina wijzigt overal mee. Kop- en voettekst gelden voor de hele site.</p>
  <select aria-label="Tekst kiezen" value={key} onChange={e=>select(e.target.value)}><option value="">Tekst kiezen…</option>{Array.from(items.keys()).map(k=><option key={k} value={k}>{k.split('|').slice(1).join('|').slice(0,65)}</option>)}</select>
  {key&&<><textarea aria-label="Nieuwe tekst" rows={6} maxLength={5000} value={draft.copy[key]??key.slice(key.indexOf('|')+1)} onChange={e=>edit(e.target.value)}/><button className="under" onClick={()=>edit(key.slice(key.indexOf('|')+1))}>Originele tekst</button></>}
- {slot&&<label>Foto uit de collectie{pick(draft.photos[slot]||+slot.split('|')[1],(n:number)=>{set({photos:{...draft.photos,[slot]:n}});const img=frame.current!.contentDocument!.querySelector('img[data-slot="'+slot+'"]')!;img.removeAttribute('srcset');img.setAttribute('src','/beelden/'+n+'-960.webp')})}</label>}
+ {slot&&<label>Foto uit de collectie{pick(draft.photos[slot]||+slot.split('|')[1],(n:number)=>{set({photos:{...draft.photos,[slot]:n}});const img=frame.current!.contentDocument!.querySelector('img[data-slot="'+slot+'"]')!;img.removeAttribute('srcset');img.setAttribute('src',n>=1000?'/api?beeld='+n:'/beelden/'+n+'-960.webp')})}</label>}
  <p>Wijzig tarieven, contactgegevens en hoofdfoto’s via het zijmenu.</p></div>
- <iframe ref={frame} key={page+rev} title="Websitevoorbeeld" style={{maxWidth:mobile?390:'100%'}} src={'/'+page+'?studio'}/></div></>:album?<div className="photoSet">{draft.slides.map((id:number,j:number)=><label key={j}>Foto {j+1}<img src={'/beelden/'+id+'-480.webp'} alt={labels[id]}/>{pick(id,(v:number)=>set({slides:draft.slides.map((x:number,i:number)=>i===j?v:x)}))}</label>)}</div>:
+ <iframe ref={frame} key={page+rev} title="Websitevoorbeeld" style={{maxWidth:mobile?390:'100%'}} src={'/'+page+'?studio'}/></div></>:album?<fieldset disabled={busy} style={{border:0,minWidth:0,padding:0,margin:0}}>
+ <h3>Eigen foto's</h3><p>Voeg foto's toe aan de galerij. Kies ze hieronder ook voor de vijf plekken op de startpagina. Publiceer wanneer alles klaar is.</p>
+ <input aria-label="Foto’s toevoegen" style={{maxWidth:'100%',padding:10}} type="file" multiple accept="image/jpeg,image/png,image/webp,image/heic,image/heif" onChange={e=>{const files=Array.from(e.target.files||[]);e.target.value='';upload(files)}}/>
+ <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,240px),1fr))',gap:16,margin:'18px 0'}}>
+ {albumList.map((x,i)=><div key={x.id} draggable onDragStart={e=>e.dataTransfer.setData('text/casa',String(i))} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();const n=e.dataTransfer.getData('text/casa');if(n!==''&&albumList[+n])move(+n,i)}} style={{background:'white',padding:12,borderRadius:14,display:'grid',gap:8,minWidth:0}}>
+ <img draggable={false} loading="lazy" src={'/api?beeld='+x.id} style={{width:'100%',height:165,objectFit:'cover',borderRadius:10}} alt={x.title}/>
+ <input aria-label="Fotobeschrijving" maxLength={100} value={x.title} onChange={e=>set({album:albumList.map(y=>y===x?{...x,title:e.target.value}:y)})}/>
+ <select aria-label="Categorie" value={x.group} onChange={e=>set({album:albumList.map(y=>y===x?{...x,group:e.target.value}:y)})}>{['Binnen','Buiten','Omgeving'].map(g=><option key={g}>{g}</option>)}</select>
+ <div style={{display:'flex',gap:6,flexWrap:'wrap'}}><button disabled={!i} onClick={()=>move(i,i-1)}>Eerder</button><button disabled={i===albumList.length-1} onClick={()=>move(i,i+1)}>Later</button><button onClick={()=>remove(x.id)}>Verwijder</button></div></div>)}
+ </div><h3>Startpagina</h3><div className="photoSet">{draft.slides.map((id:number,j:number)=><label key={j}>Foto {j+1}<img src={id>=1000?'/api?beeld='+id:'/beelden/'+id+'-480.webp'} alt={labels[id]}/>{pick(id,(v:number)=>set({slides:draft.slides.map((x:number,i:number)=>i===j?v:x)}))}</label>)}</div></fieldset>:
  <>{price&&<div className="settings" style={{marginBottom:20,borderLeft:'4px solid #d59b48',padding:'18px',background:'#fff9ed',borderRadius:12}}>
  <h2>Minimumverblijf</h2>
  <div className="dashPair">
@@ -80,3 +117,20 @@ export default function Studio({token,mode}:any){
  </fieldset></div>
 }
 
+
+async function compressImage(file:File){
+ const img=new Image(),url=URL.createObjectURL(file)
+ try{
+ img.src=url;await img.decode()
+ const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d')!
+ for(const edge of [1920,1440,1080,800]){
+ const scale=Math.min(1,edge/Math.max(img.naturalWidth,img.naturalHeight))
+ canvas.width=Math.max(1,Math.round(img.naturalWidth*scale))
+ canvas.height=Math.max(1,Math.round(img.naturalHeight*scale))
+ ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height)
+ const blob=await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,'image/jpeg',.84))
+ if(blob&&blob.size<=950000)return blob
+ }
+ throw Error()
+ }finally{URL.revokeObjectURL(url)}
+}

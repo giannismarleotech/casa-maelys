@@ -1,3 +1,4 @@
+import {labels} from './photo'
 import {meta as getMeta} from './seo-data'
 import {current,lang,langs,pages,url} from './locale'
 import {cfg,preview,paint,read} from './content'
@@ -35,6 +36,7 @@ async function start(){
  else try{Object.assign(cfg,(await read()).settings)}catch{
  const error=document.createElement('p');error.setAttribute('role','alert');error.textContent=({nl:'Laden mislukt. Vernieuw de pagina.',en:'Please reload this page.',fr:'Veuillez recharger la page.',de:'Bitte Seite neu laden.'} as any)[lang()];document.body.prepend(error);intro.remove();return}
  }
+ for(const x of (cfg as any).album||[])labels[x.id]=x.title
  render()
 }
 start()

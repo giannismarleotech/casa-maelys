@@ -21,7 +21,26 @@ if(new URL(req.url).searchParams.has('mails')){
  if(req.method==='POST'&&res.ok)dispatch(ctx)
  return res
 }
-if(new URL(req.url).searchParams.has('website')){
+const query=new URL(req.url).searchParams
+if(query.has('beeld')){
+ if(req.method==='GET'){
+  const id=Number(query.get('beeld'))
+  if(!Number.isSafeInteger(id)||id<1000)return reply(false,404)
+  const site=await db().prepare("SELECT settings FROM casa_site WHERE id=1").first()
+  const live=site&&JSON.parse(site.settings).album?.some(x=>x.id===id)
+  if(!live&&!await admin())return reply(false,404)
+  const row=await db().prepare("SELECT jpg FROM casa_images WHERE id=?").bind(id).first()
+  return row?new Response(new Uint8Array(row.jpg),{headers:{'Content-Type':'image/jpeg','X-Content-Type-Options':'nosniff','Cache-Control':live?'public, max-age=3600':'private, no-store'}}):reply(false,404)
+ }
+ if(req.method!=='POST'||req.headers.get('X-Casa')!=='photo'||!await admin())return reply(false,403)
+ const bytes=new Uint8Array(await req.arrayBuffer())
+ if(bytes.length>950000||bytes.length<32||bytes[0]!==255||bytes[1]!==216||bytes[2]!==255||bytes.at(-2)!==255||bytes.at(-1)!==217)return reply(false,400)
+ await db().prepare("CREATE TABLE IF NOT EXISTS casa_images(id INTEGER PRIMARY KEY,jpg BLOB,created INTEGER)").run()
+ const id=parseInt(crypto.randomUUID().replaceAll('-','').slice(0,12),16)+1000
+ await db().prepare("INSERT INTO casa_images VALUES(?,?,?)").bind(id,bytes.buffer,Date.now()).run()
+ return reply({id})
+}
+if(query.has('website')){
  const empty={version:'',settings:{}}
  if(req.method==='GET'){
  const exists=await db().prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='casa_site'").first()
@@ -33,7 +52,13 @@ if(new URL(req.url).searchParams.has('website')){
  const body=await req.json().catch(()=>null),s=body?.settings
  const amount=x=>Number.isFinite(x)&&x>=0&&x<=1000000&&Math.abs(x*100-Math.round(x*100))<1e-6
  const link=(x,re)=>typeof x==='string'&&x.length<1000&&re.test(x)
- const pic=n=>[3,4,6,7,8,9,10,11,13,14,19,20,24,26,30,36,37,39,40,42,43,44,46,48,49,50,51,52,58,59,61,63,67].includes(n)
+ const album=s?.album??[]
+ if(!Array.isArray(album)||album.length>80||!album.every(x=>x&&Number.isSafeInteger(x.id)&&x.id>=1000&&typeof x.title==='string'&&x.title.trim()&&x.title.length<=100&&['Binnen','Buiten','Omgeving'].includes(x.group)))return reply(false,400)
+ if(album.length){
+ const check=await db().prepare("SELECT count(*) AS n FROM casa_images WHERE id IN ("+album.map(()=>'?').join(',')+")").bind(...album.map(x=>x.id)).first()
+ if(check.n!==album.length)return reply(false,400)
+ }
+ const pic=n=>album.some(x=>x.id===n)||[3,4,6,7,8,9,10,11,13,14,19,20,24,26,30,36,37,39,40,42,43,44,46,48,49,50,51,52,58,59,61,63,67].includes(n)
  const dict=(o,fn)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.entries(o).every(fn)
  if(!s||(s.minNights!==undefined&&!validMinimum(s.minNights))||typeof body.version!=='string'||!Number.isInteger(s.year)||s.year<2025||s.year>2100||!Array.isArray(s.rates)||s.rates.length!==4||!s.rates.every(x=>amount(x)&&x>0)||![s.clean,s.bond,s.longBond??500,s.extra,s.kwh].every(amount)||
  !link(s.tel,/^\+[0-9 ]{7,22}$/)||!link(s.email,/^[^\s@?&#]+@[^\s@?&#]+\.[^\s@?&#]+$/)||

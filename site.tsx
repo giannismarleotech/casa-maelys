@@ -27,7 +27,7 @@ function Collection({list}:{list:number[]}){
 }
 function Gallery(){
  const [g,G]=useState('Alles')
- return <><div className="filters">{['Alles',...Object.keys(groups)].map(x=><button key={x} aria-pressed={x===g} className={x===g?'active':''} onClick={()=>G(x)}>{x}</button>)}</div><Collection key={g} list={groups[g]||all}/></>
+ return <><div className="filters">{['Alles',...Object.keys(groups)].map(x=><button key={x} aria-pressed={x===g} className={x===g?'active':''} onClick={()=>G(x)}>{x}</button>)}</div><Collection key={g} list={useMemo(()=>[...((cfg as any).album||[]).filter(x=>g==='Alles'||x.group===g).map(x=>x.id),...(groups[g]||all)],[g])}/></>
 }
 const contact=<Channels/>
 function Inventory(){
